@@ -226,7 +226,7 @@ let btn=el('analyze');btn.disabled=true;btn.textContent='✦ Video wird analysie
 try{
 let response=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:link})});
 let data=await response.json();if(!response.ok)throw new Error(data.error||'Die Analyse ist fehlgeschlagen.');
-let r=data.recipe;if(!r||!r.title||!Array.isArray(r.ingredients)||!Array.isArray(r.steps))throw new Error('Die KI hat kein vollständiges Rezept geliefert.');
+let r=data.recipe;if(!r||!r.title||!(Array.isArray(r.ingredients)||typeof r.ingredients==='string')||!(Array.isArray(r.steps)||typeof r.steps==='string'))throw new Error('Die KI hat kein vollständiges Rezept geliefert.');
 resetForm();el('name').value=r.title;el('category').value=r.category||'';el('servings').value=r.servings||2;el('url').value=r.url||link;el('ingredients').value=r.ingredients.join? r.ingredients.join('\\n'):r.ingredients;el('steps').value=r.steps.join? r.steps.join('\\n'):r.steps;
 el('formTitle').textContent='KI-Rezept prüfen & speichern';showPage('recipes');el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
 el('analysisStatus').textContent='Rezeptentwurf erstellt. '+(r.notes?'Hinweis der KI: '+r.notes+' ':'')+'Bitte prüfe Mengen und Schritte und speichere das Rezept.';
