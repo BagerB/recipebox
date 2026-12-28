@@ -15,6 +15,42 @@ function json(data, status=200) {
   });
 }
 
+
+async function getYouTubeDescription(videoUrl) {
+  try {
+    const page = await fetch(videoUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)",
+        "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"
+      },
+      redirect: "follow"
+    });
+    if (!page.ok) return "";
+    const html = await page.text();
+
+    // YouTube embeds the full public description in its player response.
+    const match = html.match(/"shortDescription"\s*:\s*"((?:\\.|[^"\\])*)"/);
+    if (match) {
+      try {
+        const decoded = JSON.parse('"'+match[1]+'"');
+        if (decoded.trim()) return decoded.slice(0, 12000);
+      } catch {}
+    }
+
+    // Fallback: the Open Graph description is often available even when
+    // the full player response is not.
+    const meta = html.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]+content=["']([^"']*)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["'](?:og:description|description)["']/i);
+    if (meta?.[1]) {
+      return meta[1]
+        .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .slice(0, 12000);
+    }
+  } catch {}
+  return "";
+}
+
 function isYouTube(url) {
   return ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"].includes(url.hostname.toLowerCase());
 }
@@ -51,7 +87,12 @@ export default {
       }, 422);
     }
 
-    const prompt = `Analysiere dieses Video und extrahiere ausschließlich das darin gezeigte oder erklärte Kochrezept.
+    const description = await getYouTubeDescription(video.toString());
+
+    const prompt = `Analysiere das YouTube-Video UND die zusätzlich bereitgestellte Videobeschreibung.
+Die Videobeschreibung ist eine wichtige Rezeptquelle: Lies sie vollständig und übernimm daraus ausdrücklich genannte Zutaten und Mengen exakt, auch wenn sie im Video selbst nicht eingeblendet oder gesprochen werden.
+Wenn Video und Beschreibung unterschiedliche Mengen nennen, weise in notes kurz darauf hin und bevorzuge keine davon stillschweigend.
+Erfinde keine Zutaten oder Mengen. Schreibe nur dann "Menge nicht angegeben", wenn weder in der Beschreibung noch im Video eine Menge auffindbar ist.
 Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
 {
   "title": "Rezeptname",
@@ -61,8 +102,7 @@ Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
   "steps": ["Schritt 1", "Schritt 2"],
   "notes": "Unsicherheiten oder fehlende Angaben"
 }
-Erfinde keine Zutaten oder Mengen. Wenn eine Menge nicht erkennbar ist, schreibe "Menge nicht angegeben".
-Schätze Portionen nur, wenn es plausibel aus dem Video hervorgeht; sonst verwende 2.
+Schätze Portionen nur, wenn es plausibel aus Video oder Beschreibung hervorgeht; sonst verwende 2.
 Schreibe Zutaten und Schritte auf Deutsch und halte die Anleitung praktisch.
 Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.`;
 
@@ -78,6 +118,9 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
           model: MODEL,
           input: [
             { type: "video", uri: video.toString(), processing: "static" },
+            { type: "text", text: description
+              ? "ÖFFENTLICHE YOUTUBE-VIDEOBESCHREIBUNG (kann Zutaten und Mengen enthalten):\\n\\n" + description
+              : "Hinweis: Die öffentliche Videobeschreibung konnte nicht automatisch geladen werden. Nutze die Angaben im Video." },
             { type: "text", text: prompt }
           ],
           response_format: {
