@@ -1,5 +1,5 @@
 const ALLOWED_ORIGIN = "https://bagerb.github.io";
-const MODEL = "gemini-helium";
+const MODEL = "gemini-3.5-flash-lite";
 
 function json(data, status=200) {
   return new Response(JSON.stringify(data), {
