@@ -110,18 +110,33 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
       return json({ error: "Die KI-Antwort ließ sich nicht als Rezept lesen. Bitte versuche es mit einem anderen öffentlichen YouTube-Video." }, 502);
     }
 
-    if (!recipe || !Array.isArray(recipe.ingredients) || !Array.isArray(recipe.steps)) {
-      return json({ error: "Die KI-Antwort enthält kein vollständiges Rezept." }, 502);
+    // Normalize common model variations: arrays, newline-separated text,
+    // localized field names, or a nested "recipe" object.
+    const data = recipe?.recipe && typeof recipe.recipe === "object" ? recipe.recipe : recipe;
+    const toList = (value) => {
+      if (Array.isArray(value)) return value.map(x => typeof x === "string" ? x : JSON.stringify(x)).filter(Boolean);
+      if (typeof value === "string") return value.split(/\\r?\\n/).map(x => x.replace(/^[-*•]\\s*/, "").trim()).filter(Boolean);
+      if (value && typeof value === "object") return Object.entries(value).map(([k, v]) => `${k}: ${v}`);
+      return [];
+    };
+
+    const ingredients = toList(data?.ingredients ?? data?.ingredienten ?? data?.zutaten ?? data?.ingredients_list);
+    const steps = toList(data?.steps ?? data?.instructions ?? data?.zubereitung ?? data?.preparation ?? data?.anleitung);
+
+    if (!ingredients.length || !steps.length) {
+      return json({
+        error: "Die KI konnte aus diesem Video keine vollständige Zutatenliste und Zubereitung erkennen. Bitte probiere ein anderes öffentliches YouTube-Video mit klar sichtbaren Zutaten und Kochschritten."
+      }, 422);
     }
 
     return json({
       recipe: {
-        title: String(recipe.title || "Unbenanntes Rezept"),
-        category: String(recipe.category || ""),
-        servings: Math.max(1, Math.min(30, Number(recipe.servings) || 2)),
-        ingredients: recipe.ingredients.map(x => String(x)).join("\n"),
-        steps: recipe.steps.map((x, i) => (i + 1) + ". " + String(x)).join("\n"),
-        notes: String(recipe.notes || ""),
+        title: String(data.title || data.name || data.rezeptname || "Unbenanntes Rezept"),
+        category: String(data.category || data.kategorie || ""),
+        servings: Math.max(1, Math.min(30, Number(data.servings || data.portions || data.portionen) || 2)),
+        ingredients: ingredients.join("\n"),
+        steps: steps.map((x, i) => (i + 1) + ". " + x).join("\n"),
+        notes: String(data.notes || data.hinweise || ""),
         url: video.toString()
       }
     });
