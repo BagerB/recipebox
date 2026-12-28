@@ -77,9 +77,25 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         body: JSON.stringify({
           model: MODEL,
           input: [
-            { type: "text", text: prompt },
-            { type: "video", uri: video.toString() }
-          ]
+            { type: "video", uri: video.toString(), processing: "static" },
+            { type: "text", text: prompt }
+          ],
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                category: { type: "string" },
+                servings: { type: "integer" },
+                ingredients: { type: "array", items: { type: "string" } },
+                steps: { type: "array", items: { type: "string" } },
+                notes: { type: "string" }
+              },
+              required: ["title", "category", "servings", "ingredients", "steps", "notes"]
+            }
+          }
         })
       });
 
