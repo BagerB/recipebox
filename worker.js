@@ -68,7 +68,7 @@ Schätze Portionen nur, wenn es plausibel aus dem Video hervorgeht; sonst 2. Zut
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [
-            { fileData: { fileUri: video.toString(), mimeType: "video/*" } },
+            { fileData: { fileUri: video.toString(), mimeType: "video/mp4" } },
             { text: prompt }
           ]}],
           generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 3000 }
