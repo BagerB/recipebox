@@ -97,14 +97,14 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         ?.flatMap(step => step.content || [])
         ?.filter(part => part.type === "text")
         ?.map(part => part.text || "")
-        ?.join("\\n")
+        ?.join("\n")
         ?.trim();
 
     if (!outputText) return json({ error: "Die KI hat kein lesbares Rezept zurückgegeben." }, 502);
 
     let recipe;
     try {
-      const cleaned = outputText.replace(/^\\x60\\x60\\x60(?:json)?\\s*/i, "").replace(/\\s*\\x60\\x60\\x60$/, "");
+      const cleaned = outputText.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
       recipe = JSON.parse(cleaned);
     } catch {
       return json({ error: "Die KI-Antwort ließ sich nicht als Rezept lesen. Bitte versuche es mit einem anderen öffentlichen YouTube-Video." }, 502);
@@ -119,8 +119,8 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         title: String(recipe.title || "Unbenanntes Rezept"),
         category: String(recipe.category || ""),
         servings: Math.max(1, Math.min(30, Number(recipe.servings) || 2)),
-        ingredients: recipe.ingredients.map(x => String(x)).join("\\n"),
-        steps: recipe.steps.map((x, i) => (i + 1) + ". " + String(x)).join("\\n"),
+        ingredients: recipe.ingredients.map(x => String(x)).join("\n"),
+        steps: recipe.steps.map((x, i) => (i + 1) + ". " + String(x)).join("\n"),
         notes: String(recipe.notes || ""),
         url: video.toString()
       }
