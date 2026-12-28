@@ -131,7 +131,7 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
     const data = recipe?.recipe && typeof recipe.recipe === "object" ? recipe.recipe : recipe;
     const toList = (value) => {
       if (Array.isArray(value)) return value.map(x => typeof x === "string" ? x : JSON.stringify(x)).filter(Boolean);
-      if (typeof value === "string") return value.split(/\\r?\\n/).map(x => x.replace(/^[-*•]\\s*/, "").trim()).filter(Boolean);
+      if (typeof value === "string") return value.split(/\r?\n/).map(x => x.replace(/^[-*•]\s*/, "").trim()).filter(Boolean);
       if (value && typeof value === "object") return Object.entries(value).map(([k, v]) => `${k}: ${v}`);
       return [];
     };
