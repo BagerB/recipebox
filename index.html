@@ -195,7 +195,7 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 <nav class="bottom"><button class="nav-active" data-page="importer">✦ <span>KI-Import</span></button><button data-page="recipes">▤ <span>Rezepte</span></button><button data-page="week">▦ <span>Wochenplan</span></button><button data-page="settings">⚙ <span>Mehr</span></button></nav>
 <script>
 (function(){
-const KEY='recipebox-local-v1';const AI_ENDPOINT='PASTE_CLOUDFLARE_WORKER_URL_HERE';let db=read();let filter='all';let theme=localStorage.getItem('rb-theme')||'light';
+const KEY='recipebox-local-v1';const AI_ENDPOINT='https://recipebox-ai.bager-bin.workers.dev/';let db=read();let filter='all';let theme=localStorage.getItem('rb-theme')||'light';
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{recipes:[],week:[],checked:[]}}catch(e){return{recipes:[],week:[],checked:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function el(id){return document.getElementById(id)}
