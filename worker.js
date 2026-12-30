@@ -51,6 +51,64 @@ async function getYouTubeDescription(videoUrl) {
   return "";
 }
 
+
+async function uploadVideoToGemini(file, apiKey) {
+  const mimeType = file.type || "video/mp4";
+  const start = await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files", {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": apiKey,
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(file.size),
+      "X-Goog-Upload-Header-Content-Type": mimeType,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ file: { display_name: (file.name || "recipebox-video").slice(0, 100) } })
+  });
+  if (!start.ok) throw new Error("Google konnte den Video-Upload nicht starten: " + (await start.text()).slice(0, 500));
+  const uploadUrl = start.headers.get("x-goog-upload-url");
+  if (!uploadUrl) throw new Error("Google hat keine Upload-Adresse zurückgegeben.");
+  const uploaded = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      "Content-Length": String(file.size),
+      "X-Goog-Upload-Offset": "0",
+      "X-Goog-Upload-Command": "upload, finalize"
+    },
+    body: file.bytes
+  });
+  const result = await uploaded.json();
+  if (!uploaded.ok || !result.file?.name || !result.file?.uri) {
+    throw new Error(result.error?.message || "Der Video-Upload bei Google ist fehlgeschlagen.");
+  }
+  return { name: result.file.name, uri: result.file.uri, mimeType: result.file.mimeType || mimeType };
+}
+
+async function waitForGeminiFile(fileName, apiKey) {
+  for (let attempt = 0; attempt < 18; attempt++) {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + fileName, {
+      headers: { "x-goog-api-key": apiKey }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || "Der Video-Status konnte nicht abgefragt werden.");
+    if (data.state === "ACTIVE") return data;
+    if (data.state === "FAILED") throw new Error("Google konnte das Video nicht verarbeiten.");
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error("Die Videoverarbeitung dauert zu lange. Bitte versuche es mit einem kürzeren Clip erneut.");
+}
+
+async function deleteGeminiFile(fileName, apiKey) {
+  if (!fileName) return;
+  try {
+    await fetch("https://generativelanguage.googleapis.com/v1beta/" + fileName, {
+      method: "DELETE",
+      headers: { "x-goog-api-key": apiKey }
+    });
+  } catch {}
+}
+
 function isYouTube(url) {
   return ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"].includes(url.hostname.toLowerCase());
 }
@@ -72,22 +130,36 @@ export default {
     if (request.method !== "POST") return json({ error: "Nur POST ist erlaubt." }, 405);
     if (!env.GEMINI_API_KEY) return json({ error: "Der KI-Schlüssel fehlt noch in den Worker-Secrets." }, 503);
 
-    let body;
-    try { body = await request.json(); } catch { return json({ error: "Ungültige Anfrage." }, 400); }
-
-    const raw = String(body.url || "").trim();
-    if (!raw || raw.length > 2000) return json({ error: "Bitte einen gültigen Videolink einfügen." }, 400);
-
-    let video;
-    try { video = new URL(raw); } catch { return json({ error: "Das ist keine gültige URL." }, 400); }
-
-    if (video.protocol !== "https:" || !isYouTube(video)) {
-      return json({
-        error: "Aktuell kann die KI-Anbindung nur öffentliche YouTube-Videos direkt analysieren. Instagram- und TikTok-Links sind noch nicht zuverlässig zugänglich."
-      }, 422);
+    let body = {};
+    let uploadedFile = null;
+    let uploadedFileName = "";
+    const contentType = request.headers.get("Content-Type") || "";
+    if (contentType.includes("multipart/form-data")) {
+      let form;
+      try { form = await request.formData(); } catch { return json({ error: "Die Videodatei konnte nicht gelesen werden." }, 400); }
+      const file = form.get("video");
+      if (!(file instanceof File) || !file.size) return json({ error: "Bitte wähle eine Videodatei aus." }, 400);
+      if (file.size > 50 * 1024 * 1024) return json({ error: "Das Video ist größer als 50 MB. Bitte wähle einen kürzeren Clip." }, 413);
+      const allowedTypes = ["video/mp4", "video/quicktime", "video/webm", "video/x-m4v", "video/3gpp", "video/x-msvideo", "video/x-matroska"];
+      if (file.type && !allowedTypes.includes(file.type) && !file.type.startsWith("video/")) return json({ error: "Bitte lade eine Videodatei hoch (MP4, MOV oder WebM)." }, 415);
+      try {
+        uploadedFile = { name: file.name || "recipebox-video", size: file.size, type: file.type || "video/mp4", bytes: await file.arrayBuffer() };
+      } catch { return json({ error: "Die Videodatei konnte nicht verarbeitet werden." }, 400); }
+    } else {
+      try { body = await request.json(); } catch { return json({ error: "Ungültige Anfrage." }, 400); }
     }
 
-    const description = await getYouTubeDescription(video.toString());
+    let video = null;
+    let description = "";
+    if (!uploadedFile) {
+      const raw = String(body.url || "").trim();
+      if (!raw || raw.length > 2000) return json({ error: "Bitte wähle ein Video aus oder füge einen YouTube-Link ein." }, 400);
+      try { video = new URL(raw); } catch { return json({ error: "Das ist keine gültige URL." }, 400); }
+      if (video.protocol !== "https:" || !isYouTube(video)) {
+        return json({ error: "Für die Link-Analyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram-Reels kannst du über die Videoauswahl hochladen, sofern du die Datei rechtmäßig speichern oder teilen kannst." }, 422);
+      }
+      description = await getYouTubeDescription(video.toString());
+    }
 
     const prompt = `Analysiere das YouTube-Video UND die zusätzlich bereitgestellte Videobeschreibung.
 Die Videobeschreibung ist eine wichtige Rezeptquelle: Lies sie vollständig und übernimm daraus ausdrücklich genannte Zutaten und Mengen exakt, auch wenn sie im Video selbst nicht eingeblendet oder gesprochen werden.
@@ -108,6 +180,13 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
 
     let ai;
     try {
+      if (uploadedFile) {
+        const fileRef = await uploadVideoToGemini(uploadedFile, env.GEMINI_API_KEY);
+        uploadedFileName = fileRef.name;
+        uploadedFile.uri = fileRef.uri;
+        uploadedFile.mimeType = fileRef.mimeType;
+        await waitForGeminiFile(uploadedFileName, env.GEMINI_API_KEY);
+      }
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
         headers: {
@@ -117,10 +196,10 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         body: JSON.stringify({
           model: MODEL,
           input: [
-            { type: "video", uri: video.toString(), processing: "static" },
-            { type: "text", text: description
+            ...(uploadedFile ? [{ type: "video", uri: uploadedFile.uri, mime_type: uploadedFile.mimeType }] : [{ type: "video", uri: video.toString(), processing: "static" }]),
+            ...(!uploadedFile ? [{ type: "text", text: description
               ? "ÖFFENTLICHE YOUTUBE-VIDEOBESCHREIBUNG (kann Zutaten und Mengen enthalten):\\n\\n" + description
-              : "Hinweis: Die öffentliche Videobeschreibung konnte nicht automatisch geladen werden. Nutze die Angaben im Video." },
+              : "Hinweis: Die öffentliche Videobeschreibung konnte nicht automatisch geladen werden. Nutze die Angaben im Video." }] : []),
             { type: "text", text: prompt }
           ],
           response_format: {
@@ -143,12 +222,14 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
       });
 
       ai = await response.json();
+      if (uploadedFileName) await deleteGeminiFile(uploadedFileName, env.GEMINI_API_KEY);
       if (!response.ok) {
         const message = ai?.error?.message || ai?.message || "Der KI-Dienst hat die Anfrage abgelehnt.";
         return json({ error: message }, response.status === 429 ? 429 : 502);
       }
-    } catch {
-      return json({ error: "Der KI-Dienst ist gerade nicht erreichbar. Bitte später erneut versuchen." }, 502);
+    } catch (error) {
+      if (uploadedFileName) await deleteGeminiFile(uploadedFileName, env.GEMINI_API_KEY);
+      return json({ error: error?.message || "Der KI-Dienst ist gerade nicht erreichbar. Bitte später erneut versuchen." }, 502);
     }
 
     const outputText = ai?.output_text ||
@@ -196,7 +277,7 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         ingredients: ingredients.join("\n"),
         steps: steps.map((x, i) => (i + 1) + ". " + x).join("\n"),
         notes: String(data.notes || data.hinweise || ""),
-        url: video.toString()
+        url: video ? video.toString() : ""
       }
     });
   }
