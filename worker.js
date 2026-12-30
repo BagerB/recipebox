@@ -72,7 +72,6 @@ async function uploadVideoToGemini(file, apiKey) {
   const uploaded = await fetch(uploadUrl, {
     method: "POST",
     headers: {
-      "Content-Length": String(file.size),
       "X-Goog-Upload-Offset": "0",
       "X-Goog-Upload-Command": "upload, finalize"
     },
@@ -247,7 +246,7 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
       const cleaned = outputText.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
       recipe = JSON.parse(cleaned);
     } catch {
-      return json({ error: "Die KI-Antwort ließ sich nicht als Rezept lesen. Bitte versuche es mit einem anderen öffentlichen YouTube-Video." }, 502);
+      return json({ error: "Die KI-Antwort ließ sich nicht als Rezept lesen. Bitte versuche es mit einem anderen Video." }, 502);
     }
 
     // Normalize common model variations: arrays, newline-separated text,
