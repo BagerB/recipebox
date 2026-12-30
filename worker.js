@@ -111,6 +111,9 @@ async function deleteGeminiFile(fileName, apiKey) {
 function isYouTube(url) {
   return ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"].includes(url.hostname.toLowerCase());
 }
+function isInstagram(url) {
+  return ["instagram.com", "www.instagram.com", "m.instagram.com"].includes(url.hostname.toLowerCase());
+}
 
 export default {
   async fetch(request, env) {
@@ -150,18 +153,27 @@ export default {
 
     let video = null;
     let description = "";
+    let instagramTextOnly = false;
     if (!uploadedFile) {
       const raw = String(body.url || "").trim();
       if (!raw || raw.length > 2000) return json({ error: "Bitte wähle ein Video aus oder füge einen YouTube-Link ein." }, 400);
       try { video = new URL(raw); } catch { return json({ error: "Das ist keine gültige URL." }, 400); }
-      if (video.protocol !== "https:" || !isYouTube(video)) {
-        return json({ error: "Für die Link-Analyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram-Reels kannst du über die Videoauswahl hochladen, sofern du die Datei rechtmäßig speichern oder teilen kannst." }, 422);
+      if (video.protocol !== "https:") return json({ error: "Bitte verwende einen HTTPS-Link." }, 400);
+      if (isYouTube(video)) {
+        description = await getYouTubeDescription(video.toString());
+      } else if (isInstagram(video)) {
+        instagramTextOnly = true;
+        description = String(body.text || "").trim().slice(0, 12000);
+        if (!description || description.length < 25) {
+          return json({ error: "Der Instagram-Link ist angekommen. Instagram übergibt hier aber nur den Link, nicht das Reel-Video oder dessen vollständige Beschreibung. Teile zusätzlich den Rezepttext aus der Caption oder nutze vorerst einen öffentlichen YouTube-Link." }, 422);
+        }
+      } else {
+        return json({ error: "Für die automatische Videoanalyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram kann derzeit nur anhand des beim Teilen mitgelieferten Rezepttexts ausgewertet werden." }, 422);
       }
-      description = await getYouTubeDescription(video.toString());
     }
 
-    const prompt = `Analysiere das YouTube-Video UND die zusätzlich bereitgestellte Videobeschreibung.
-Die Videobeschreibung ist eine wichtige Rezeptquelle: Lies sie vollständig und übernimm daraus ausdrücklich genannte Zutaten und Mengen exakt, auch wenn sie im Video selbst nicht eingeblendet oder gesprochen werden.
+    const prompt = `Analysiere das bereitgestellte Rezeptmaterial.
+Die Beschreibung bzw. der geteilte Text ist eine wichtige Rezeptquelle: Lies ihn vollständig und übernimm daraus ausdrücklich genannte Zutaten und Mengen exakt.
 Wenn Video und Beschreibung unterschiedliche Mengen nennen, weise in notes kurz darauf hin und bevorzuge keine davon stillschweigend.
 Erfinde keine Zutaten oder Mengen. Schreibe nur dann "Menge nicht angegeben", wenn weder in der Beschreibung noch im Video eine Menge auffindbar ist.
 Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
@@ -175,7 +187,7 @@ Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
 }
 Schätze Portionen nur, wenn es plausibel aus Video oder Beschreibung hervorgeht; sonst verwende 2.
 Schreibe Zutaten und Schritte auf Deutsch und halte die Anleitung praktisch.
-Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.`;
+Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.`;
 
     let ai;
     try {
@@ -195,10 +207,10 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
         body: JSON.stringify({
           model: MODEL,
           input: [
-            ...(uploadedFile ? [{ type: "video", uri: uploadedFile.uri, mime_type: uploadedFile.mimeType }] : [{ type: "video", uri: video.toString(), processing: "static" }]),
+            ...(uploadedFile ? [{ type: "video", uri: uploadedFile.uri, mime_type: uploadedFile.mimeType }] : instagramTextOnly ? [] : [{ type: "video", uri: video.toString(), processing: "static" }]),
             ...(!uploadedFile ? [{ type: "text", text: description
-              ? "ÖFFENTLICHE YOUTUBE-VIDEOBESCHREIBUNG (kann Zutaten und Mengen enthalten):\\n\\n" + description
-              : "Hinweis: Die öffentliche Videobeschreibung konnte nicht automatisch geladen werden. Nutze die Angaben im Video." }] : []),
+              ? (instagramTextOnly ? "VOM NUTZER AUS INSTAGRAM MITGETEILTER REZEPTTEXT / CAPTION:\\n\\n" : "ÖFFENTLICHE YOUTUBE-VIDEOBESCHREIBUNG:\\n\\n") + description
+              : "Hinweis: Es wurde keine zusätzliche Beschreibung übermittelt. Nutze die Angaben im Video." }] : []),
             { type: "text", text: prompt }
           ],
           response_format: {
@@ -264,7 +276,7 @@ Wenn das Video kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" u
 
     if (!ingredients.length || !steps.length) {
       return json({
-        error: "Die KI konnte aus diesem Video keine vollständige Zutatenliste und Zubereitung erkennen. Bitte probiere ein anderes öffentliches YouTube-Video mit klar sichtbaren Zutaten und Kochschritten."
+        error: "Die KI konnte aus dem geteilten Material keine vollständige Zutatenliste und Zubereitung erkennen. Bitte ergänze den Rezepttext oder probiere ein anderes Video."
       }, 422);
     }
 
