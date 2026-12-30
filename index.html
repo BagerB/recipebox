@@ -224,7 +224,7 @@ async function consumeSharedContent(){
  try{
   const dbShare=await new Promise((resolve,reject)=>{const req=indexedDB.open('recipebox-share',1);req.onupgradeneeded=()=>req.result.createObjectStore('inbox');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
   const tx=dbShare.transaction('inbox','readwrite');const store=tx.objectStore('inbox');const get=store.get('latest');
-  get.onsuccess=()=>{const item=get.result;if(item){if(item.file)sharedVideoFile=item.file;const candidate=item.url||item.text||'';const match=String(candidate).match(/https?:\\/\\/[^\\s]+/i);if(match)el('socialUrl').value=match[0].replace(/[),.]+$/,'');el('analysisStatus').textContent=item.file?'Geteiltes Video wurde übernommen. Tippe auf „Rezept mit KI erstellen“.':'Geteilter Inhalt wurde übernommen. Tippe auf „Rezept mit KI erstellen“.';store.delete('latest')} };
+  get.onsuccess=()=>{const item=get.result;if(item){if(item.file)sharedVideoFile=item.file;const candidate=item.url||item.text||'';const match=String(candidate).match(/https?:\/\/[^\s]+/i);if(match)el('socialUrl').value=match[0].replace(/[),.]+$/,'');el('analysisStatus').textContent=item.file?'Geteiltes Video wurde übernommen. Tippe auf „Rezept mit KI erstellen“.':'Geteilter Inhalt wurde übernommen. Tippe auf „Rezept mit KI erstellen“.';store.delete('latest')} };
   tx.oncomplete=()=>dbShare.close();
  }catch(e){/* Teilen ist optional; manueller Linkimport bleibt verfügbar. */}
 }
