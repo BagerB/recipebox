@@ -236,11 +236,11 @@ async function consumeSharedContent(){
   get.onsuccess=()=>{const item=get.result;if(item){
    if(item.file)sharedVideoFile=item.file;
    const sharedText=String(item.text||'');
-   sharedCaptionText=sharedText.replace(/https?:\\/\\/[^\\s]+/ig,' ').trim().slice(0,12000);
+   sharedCaptionText=sharedText.replace(/https?:\/\/[^\s]+/ig,' ').trim().slice(0,12000);
    const candidate=String(item.url||sharedText||'');
-   const match=candidate.match(/https?:\\/\\/[^\\s]+/i);
+   const match=candidate.match(/https?:\/\/[^\s]+/i);
    if(match)el('socialUrl').value=match[0].replace(/[),.]+$/,'');
-   const isInstagram=/instagram\\.com\\//i.test(el('socialUrl').value);
+   const isInstagram=/instagram\.com\//i.test(el('socialUrl').value);
    el('analysisStatus').textContent=item.file?'Geteiltes Video wurde übernommen. Tippe auf „Rezept mit KI erstellen“.':isInstagram?'Instagram-Link wurde übernommen. Falls Instagram Rezepttext mitgeteilt hat, nutzen wir ihn zusätzlich. Tippe auf „Rezept mit KI erstellen“.':'Geteilter Inhalt wurde übernommen. Tippe auf „Rezept mit KI erstellen“.';
    store.delete('latest')
   }};
