@@ -205,12 +205,6 @@ window.addEventListener('unhandledrejection',function(event){
   var box=document.getElementById('analysisStatus');
   if(box) box.textContent='Safari-Fehler: '+(event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unbekannter Fehler'));
 });
-document.addEventListener('click',function(event){
-  var target=event.target&&event.target.closest?event.target.closest('button'):null;
-  if(!target)return;
-  var box=document.getElementById('analysisStatus');
-  if(box)box.textContent='Safari-Diagnose: Klick erkannt auf „'+(target.innerText||target.id||'Button').trim()+'“.';
-},true);
 const KEY='recipebox-local-v1';const AI_ENDPOINT='https://recipebox-ai.bager-bin.workers.dev/';let db=read();let filter='all';let theme=localStorage.getItem('rb-theme')||'light';
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{recipes:[],week:[],checked:[]}}catch(e){return{recipes:[],week:[],checked:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
