@@ -269,7 +269,22 @@ el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('canc
 el('export').onclick=function(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='recipebox-backup.json';a.click();URL.revokeObjectURL(u)};
 el('import').onchange=async function(e){try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.recipes))throw Error();if(confirm('Aktuelle Sammlung durch Backup ersetzen?')){db={recipes:x.recipes,week:x.week||[],checked:x.checked||[]};save()}}catch(err){alert('Ungültiges RecipeBox-Backup')}e.target.value=''};
 el('copy').onclick=function(){let t=Array.from(el('shopping').querySelectorAll('.list span')).map(function(x){return x.textContent}).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){alert('Einkaufsliste kopiert')});else alert(t)};
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){reg.update()}).catch(function(){});consumeSharedContent();render();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(refreshing)return;
+    refreshing=true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+    const checkForUpdates=function(){if(document.visibilityState==='visible')reg.update().catch(function(){});};
+    checkForUpdates();
+    window.addEventListener('focus',checkForUpdates);
+    window.addEventListener('pageshow',checkForUpdates);
+    document.addEventListener('visibilitychange',checkForUpdates);
+    window.setInterval(checkForUpdates,5*60*1000);
+  }).catch(function(){});
+}consumeSharedContent();render();
 })();
 </script>
 </body></html>
