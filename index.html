@@ -170,13 +170,17 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 /* Link-only AI import */
 .link-only-note{margin:2px 2px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 #socialUrl{margin-top:8px}
+.upload-zone{cursor:default}
+.upload-zone .upload-button{display:inline-flex;align-items:center;justify-content:center}
+#videoFileName{display:block;max-width:100%;overflow-wrap:anywhere}
+.analyze:disabled{opacity:.65;cursor:wait}
 
 </style>
 </head>
 <body>
 <main>
 <header class="top"><div><div class="brand">Recipe<span>Box</span></div><div class="muted">Vom Reel zum Wochenplan.</div></div><button class="theme-switch" id="theme" type="button" aria-label="Darstellung wechseln"><span class="sun">☀</span><span class="moon">☾</span><i></i></button></header>
-<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Füge einen öffentlichen YouTube- oder Instagram-Link ein. YouTube kann die KI direkt analysieren; Instagram-Reels können wir offiziell im Rezept anzeigen.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Rezept per Link erstellen</h2><label for="socialUrl">Link zum Video</label><input id="socialUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"><p class="note link-only-note">Die direkte KI-Analyse funktioniert derzeit mit öffentlichen YouTube-Videos. Instagram-Reels können als offizieller Embed im Rezept abgespielt werden; die KI-Analyse dafür folgt später.</p><button class="btn primary analyze" id="analyze" type="button">✦ Link mit KI analysieren</button><p class="note" id="analysisStatus">YouTube-Link einfügen und analysieren. Das Ergebnis kannst du vor dem Speichern bearbeiten.</p></div><div class="quick-row"><div><strong>01</strong><span>Video teilen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
+<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Lade ein Kochvideo hoch oder füge einen Videolink ein. Die KI erstellt daraus einen Rezeptentwurf, den du vor dem Speichern prüfen kannst.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><input id="videoFile" type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden><div class="upload-zone"><div class="upload-symbol">↑</div><strong>Video von deinem Gerät auswählen</strong><span class="muted">iPhone, Android, Windows oder Mac · maximal 50 MB</span><label class="upload-button" for="videoFile">Video auswählen</label><span class="note" id="videoFileName">Noch kein Video ausgewählt</span></div><div style="display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--muted);font-size:12px"><span style="height:1px;background:var(--line);flex:1"></span>ODER LINK EINFÜGEN<span style="height:1px;background:var(--line);flex:1"></span></div><label for="socialUrl">Öffentlicher YouTube-Link</label><input id="socialUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Wähle ein Video aus deiner Mediathek oder nutze einen öffentlichen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
 <section id="recipes" class="page">
 <h1>Deine Rezeptsammlung</h1><p class="muted">Alles für eure nächste Meal-Prep-Woche an einem Ort.</p><button class="btn primary" id="newRecipe" type="button">＋ Neues Rezept hinzufügen</button><input id="search" placeholder="⌕  Rezepte durchsuchen …">
 <div class="tabs"><button class="active" data-filter="all">Alle</button><button data-filter="fav">♥ Favoriten</button></div>
@@ -217,21 +221,27 @@ el('weekChoices').addEventListener('change',function(e){let id=e.target.dataset.
 el('shopping').addEventListener('change',function(e){let k=e.target.dataset.check;if(!k)return;db.checked=e.target.checked?db.checked.concat(k):db.checked.filter(function(x){return x!==k});save()});
 function showPage(p){document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('active',x.id===p)});document.querySelectorAll('.bottom button').forEach(function(x){x.classList.toggle('nav-active',x.dataset.page===p)});}
 document.querySelector('.bottom').addEventListener('click',function(e){let b=e.target.closest('button[data-page]');if(!b)return;showPage(b.dataset.page)});el('goRecipes').onclick=function(){showPage('recipes')};
+el('videoFile').addEventListener('change',function(){
+let f=el('videoFile').files&&el('videoFile').files[0];
+el('videoFileName').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(1)+' MB':'Noch kein Video ausgewählt';
+});
 el('analyze').onclick=async function(){
-let link=el('socialUrl').value.trim();
-if(!link){el('analysisStatus').textContent='Bitte füge zuerst einen YouTube-Link ein.';el('socialUrl').focus();return}
-try{let parsed=new URL(link);if(parsed.protocol!=='https:')throw Error()}catch(e){el('analysisStatus').textContent='Bitte gib einen gültigen HTTPS-Link ein.';el('socialUrl').focus();return}
-if(AI_ENDPOINT==='PASTE_CLOUDFLARE_WORKER_URL_HERE'){el('analysisStatus').textContent='Die KI-Schnittstelle ist vorbereitet, muss aber noch mit deinem Cloudflare-Worker verbunden werden.';return}
-let btn=el('analyze');btn.disabled=true;btn.textContent='✦ Video wird analysiert …';el('analysisStatus').textContent='Die KI schaut sich das Video an. Das kann einen Moment dauern.';
+let link=el('socialUrl').value.trim();let file=el('videoFile').files&&el('videoFile').files[0];
+if(!file&&!link){el('analysisStatus').textContent='Bitte wähle ein Video aus oder füge einen YouTube-Link ein.';el('socialUrl').focus();return}
+if(file&&file.size>50*1024*1024){el('analysisStatus').textContent='Das Video ist größer als 50 MB. Bitte wähle einen kürzeren Clip oder einen kleineren Export.';return}
+if(!file&&link){try{let parsed=new URL(link);if(parsed.protocol!=='https:')throw Error()}catch(e){el('analysisStatus').textContent='Bitte gib einen gültigen HTTPS-Link ein.';el('socialUrl').focus();return}}
+if(AI_ENDPOINT==='PASTE_CLOUDFLARE_WORKER_URL_HERE'){el('analysisStatus').textContent='Die KI-Schnittstelle ist noch nicht verbunden.';return}
+let btn=el('analyze');btn.disabled=true;btn.textContent='✦ Video wird analysiert …';el('analysisStatus').textContent=file?'Video wird sicher zur KI übertragen und analysiert. Das kann etwas dauern.':'Die KI schaut sich das Video an. Das kann einen Moment dauern.';
 try{
-let response=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:link})});
+let options={method:'POST'};if(file){let formData=new FormData();formData.append('video',file,file.name);options.body=formData}else{options.headers={'Content-Type':'application/json'};options.body=JSON.stringify({url:link})}
+let response=await fetch(AI_ENDPOINT,options);
 let data=await response.json();if(!response.ok)throw new Error(data.error||'Die Analyse ist fehlgeschlagen.');
 let r=data.recipe;if(!r||!r.title||!(Array.isArray(r.ingredients)||typeof r.ingredients==='string')||!(Array.isArray(r.steps)||typeof r.steps==='string'))throw new Error('Die KI hat kein vollständiges Rezept geliefert.');
 resetForm();el('name').value=r.title;el('category').value=r.category||'';el('servings').value=r.servings||2;el('url').value=r.url||link;el('ingredients').value=r.ingredients.join? r.ingredients.join('\\n'):r.ingredients;el('steps').value=r.steps.join? r.steps.join('\\n'):r.steps;
 el('formTitle').textContent='KI-Rezept prüfen & speichern';showPage('recipes');el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
 el('analysisStatus').textContent='Rezeptentwurf erstellt. '+(r.notes?'Hinweis der KI: '+r.notes+' ':'')+'Bitte prüfe Mengen und Schritte und speichere das Rezept.';
 }catch(err){el('analysisStatus').textContent=err.message||'Unbekannter Fehler bei der Analyse.'}
-finally{btn.disabled=false;btn.textContent='✦ Link mit KI analysieren'}
+finally{btn.disabled=false;btn.textContent='✦ Rezept mit KI erstellen'}
 };
 el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('cancel').onclick=function(){resetForm();el('formPanel').classList.add('hidden')};el('newRecipe').onclick=function(){resetForm();el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});el('name').focus()};
 el('export').onclick=function(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='recipebox-backup.json';a.click();URL.revokeObjectURL(u)};
