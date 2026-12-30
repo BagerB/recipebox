@@ -170,9 +170,7 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 /* Link-only AI import */
 .link-only-note{margin:2px 2px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 #socialUrl{margin-top:8px}
-.upload-zone{cursor:default}
-.upload-zone .upload-button{display:inline-flex;align-items:center;justify-content:center}
-#videoFileName{display:block;max-width:100%;overflow-wrap:anywhere}
+.share-hint{background:var(--soft);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center;margin:14px 0}.share-hint p{margin:8px 0 0}
 .analyze:disabled{opacity:.65;cursor:wait}
 
 </style>
@@ -180,7 +178,7 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 <body>
 <main>
 <header class="top"><div><div class="brand">Recipe<span>Box</span></div><div class="muted">Vom Reel zum Wochenplan.</div></div><button class="theme-switch" id="theme" type="button" aria-label="Darstellung wechseln"><span class="sun">☀</span><span class="moon">☾</span><i></i></button></header>
-<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Lade ein Kochvideo hoch oder füge einen Videolink ein. Die KI erstellt daraus einen Rezeptentwurf, den du vor dem Speichern prüfen kannst.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><input id="videoFile" type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden><div class="upload-zone"><div class="upload-symbol">↑</div><strong>Video von deinem Gerät auswählen</strong><span class="muted">iPhone, Android, Windows oder Mac · maximal 50 MB</span><label class="upload-button" for="videoFile">Video auswählen</label><span class="note" id="videoFileName">Noch kein Video ausgewählt</span></div><div style="display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--muted);font-size:12px"><span style="height:1px;background:var(--line);flex:1"></span>ODER LINK EINFÜGEN<span style="height:1px;background:var(--line);flex:1"></span></div><label for="socialUrl">Öffentlicher YouTube-Link</label><input id="socialUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Wähle ein Video aus deiner Mediathek oder nutze einen öffentlichen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
+<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Teile ein Reel oder füge einen Videolink ein. RecipeBox übernimmt den geteilten Inhalt und erstellt daraus einen Rezeptentwurf.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><div class="share-hint"><div class="upload-symbol">↗</div><strong>Direkt aus Instagram teilen</strong><p class="muted">Öffne bei einem Reel das Teilen-Menü und wähle RecipeBox. Alternativ kannst du hier einen Videolink einfügen.</p></div><label for="socialUrl">Videolink</label><input id="socialUrl" type="url" placeholder="Instagram-, TikTok- oder Videolink"><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Teile ein Reel direkt mit RecipeBox oder nutze einen öffentlichenen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
 <section id="recipes" class="page">
 <h1>Deine Rezeptsammlung</h1><p class="muted">Alles für eure nächste Meal-Prep-Woche an einem Ort.</p><button class="btn primary" id="newRecipe" type="button">＋ Neues Rezept hinzufügen</button><input id="search" placeholder="⌕  Rezepte durchsuchen …">
 <div class="tabs"><button class="active" data-filter="all">Alle</button><button data-filter="fav">♥ Favoriten</button></div>
@@ -221,13 +219,18 @@ el('weekChoices').addEventListener('change',function(e){let id=e.target.dataset.
 el('shopping').addEventListener('change',function(e){let k=e.target.dataset.check;if(!k)return;db.checked=e.target.checked?db.checked.concat(k):db.checked.filter(function(x){return x!==k});save()});
 function showPage(p){document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('active',x.id===p)});document.querySelectorAll('.bottom button').forEach(function(x){x.classList.toggle('nav-active',x.dataset.page===p)});}
 document.querySelector('.bottom').addEventListener('click',function(e){let b=e.target.closest('button[data-page]');if(!b)return;showPage(b.dataset.page)});el('goRecipes').onclick=function(){showPage('recipes')};
-el('videoFile').addEventListener('change',function(){
-let f=el('videoFile').files&&el('videoFile').files[0];
-el('videoFileName').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(1)+' MB':'Noch kein Video ausgewählt';
-});
+let sharedVideoFile=null;
+async function consumeSharedContent(){
+ try{
+  const dbShare=await new Promise((resolve,reject)=>{const req=indexedDB.open('recipebox-share',1);req.onupgradeneeded=()=>req.result.createObjectStore('inbox');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+  const tx=dbShare.transaction('inbox','readwrite');const store=tx.objectStore('inbox');const get=store.get('latest');
+  get.onsuccess=()=>{const item=get.result;if(item){if(item.file)sharedVideoFile=item.file;const candidate=item.url||item.text||'';const match=String(candidate).match(/https?:\\/\\/[^\\s]+/i);if(match)el('socialUrl').value=match[0].replace(/[),.]+$/,'');el('analysisStatus').textContent=item.file?'Geteiltes Video wurde übernommen. Tippe auf „Rezept mit KI erstellen“.':'Geteilter Inhalt wurde übernommen. Tippe auf „Rezept mit KI erstellen“.';store.delete('latest')} };
+  tx.oncomplete=()=>dbShare.close();
+ }catch(e){/* Teilen ist optional; manueller Linkimport bleibt verfügbar. */}
+}
 el('analyze').onclick=async function(){
-let link=el('socialUrl').value.trim();let file=el('videoFile').files&&el('videoFile').files[0];
-if(!file&&!link){el('analysisStatus').textContent='Bitte wähle ein Video aus oder füge einen YouTube-Link ein.';el('socialUrl').focus();return}
+let link=el('socialUrl').value.trim();let file=sharedVideoFile;
+if(!file&&!link){el('analysisStatus').textContent='Bitte teile ein Video mit RecipeBox oder füge einen Videolink ein.';el('socialUrl').focus();return}
 if(file&&file.size>50*1024*1024){el('analysisStatus').textContent='Das Video ist größer als 50 MB. Bitte wähle einen kürzeren Clip oder einen kleineren Export.';return}
 if(!file&&link){try{let parsed=new URL(link);if(parsed.protocol!=='https:')throw Error()}catch(e){el('analysisStatus').textContent='Bitte gib einen gültigen HTTPS-Link ein.';el('socialUrl').focus();return}}
 if(AI_ENDPOINT==='PASTE_CLOUDFLARE_WORKER_URL_HERE'){el('analysisStatus').textContent='Die KI-Schnittstelle ist noch nicht verbunden.';return}
@@ -247,7 +250,7 @@ el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('canc
 el('export').onclick=function(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='recipebox-backup.json';a.click();URL.revokeObjectURL(u)};
 el('import').onchange=async function(e){try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.recipes))throw Error();if(confirm('Aktuelle Sammlung durch Backup ersetzen?')){db={recipes:x.recipes,week:x.week||[],checked:x.checked||[]};save()}}catch(err){alert('Ungültiges RecipeBox-Backup')}e.target.value=''};
 el('copy').onclick=function(){let t=Array.from(el('shopping').querySelectorAll('.list span')).map(function(x){return x.textContent}).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){alert('Einkaufsliste kopiert')});else alert(t)};
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){reg.update()}).catch(function(){});render();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){reg.update()}).catch(function(){});consumeSharedContent();render();
 })();
 </script>
 </body></html>
