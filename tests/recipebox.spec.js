@@ -10,11 +10,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('app starts without uncaught JavaScript errors', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.reload();
+  await page.addInitScript(() => {
+    window.__recipeBoxErrors = [];
+    window.addEventListener('error', event => window.__recipeBoxErrors.push(event.message || 'window error'));
+    window.addEventListener('unhandledrejection', event => window.__recipeBoxErrors.push(String(event.reason || 'unhandled rejection')));
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: /Ein Reel/i })).toBeVisible();
-  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => window.__recipeBoxErrors)).toEqual([]);
 });
 
 test('layout stays within common phone, tablet and desktop widths', async ({ page }, testInfo) => {
