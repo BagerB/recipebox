@@ -173,12 +173,128 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 .share-hint{background:var(--soft);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center;margin:14px 0}.share-hint p{margin:8px 0 0}
 .analyze:disabled{opacity:.65;cursor:wait}
 
+
+/* RecipeBox 2026 design system — cohesive app shell */
+:root{
+  --bg:#f3f0e7;--card:#fffdf8;--ink:#20352b;--muted:#758078;
+  --line:#e4e6dc;--green:#244d3b;--soft:#e8eee6;--accent:#df8967;
+  --shadow:0 12px 34px rgba(27,48,36,.075);
+}
+body.dark{
+  --bg:#111b16;--card:#1b2a22;--ink:#f4f1e8;--muted:#a9b5aa;
+  --line:#33453a;--green:#a9cbb0;--soft:#293d30;--accent:#efa17c;
+  --shadow:0 14px 36px rgba(0,0,0,.2);
+}
+body{background:var(--bg);color:var(--ink);font-feature-settings:"ss01" on}
+main{max-width:1180px}
+.top{position:relative;z-index:2}
+.brand{font-size:30px;font-weight:850;letter-spacing:-1.5px}
+.brand span{color:var(--accent)}
+.muted,.note{color:var(--muted)}
+h1{font-size:clamp(28px,4vw,39px);line-height:1.08;letter-spacing:-1.3px}
+h2{font-size:21px;letter-spacing:-.55px}
+button{font-family:inherit}
+.btn{min-height:42px;border-radius:13px;font-weight:700;letter-spacing:-.15px}
+.btn.primary,.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+ outline:3px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:3px
+}
+.hero{padding-top:30px}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--accent) 9%,var(--card));letter-spacing:1.25px}
+.hero h1{max-width:640px;font-size:clamp(38px,5.5vw,58px);line-height:1.01;letter-spacing:-2.2px;margin:17px 0 14px}
+.hero p{font-size:16px;line-height:1.7;max-width:540px}
+.ai-panel{border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:26px}
+.ai-icon{background:var(--green);color:#fff;width:48px;height:48px;border-radius:16px;box-shadow:0 7px 16px color-mix(in srgb,var(--green) 25%,transparent)}
+.ai-panel h2{font-size:23px;margin:17px 0}
+.share-hint{background:var(--soft);border:1px solid color-mix(in srgb,var(--green) 16%,var(--line));border-radius:18px;padding:20px}
+.upload-symbol{background:var(--card);color:var(--green);width:48px;height:48px;border-radius:15px}
+#socialUrl{background:var(--bg);border-radius:13px;padding:14px 15px}
+.analyze{min-height:52px;border-radius:15px;font-size:15px;box-shadow:0 8px 18px color-mix(in srgb,var(--green) 18%,transparent)}
+.quick-row{gap:12px;margin:20px 0 34px}
+.quick-row div{background:transparent;border:1px solid var(--line);border-radius:16px;padding:14px}
+.quick-row strong{font-size:11px;letter-spacing:1.2px;color:var(--accent)}
+.quick-row span{font-size:13px;color:var(--ink)}
+.section-head{padding:18px 0 10px}
+.section-head h2{font-size:24px}
+#recipes>h1,#week>h1,#settings>h1{margin-top:24px}
+#search{min-height:50px;border-radius:15px;background:var(--card);box-shadow:none}
+.tabs button{font-size:13px}
+.tabs button.active{background:var(--green);color:#fff;border-color:var(--green)}
+.grid{gap:17px}
+.card{border-radius:20px;padding:15px;box-shadow:0 5px 20px rgba(30,48,36,.055)}
+.card img{width:100%;height:174px!important;max-height:174px!important;object-fit:cover;border-radius:14px!important}
+.card h3{font-size:19px;line-height:1.25;margin:11px 0 6px}
+.card .muted{font-size:12px}
+.card .actions{margin-top:15px}
+.card .actions button{min-height:38px;border-radius:11px}
+.card .actions button:first-child{background:var(--green);border-color:var(--green)}
+.card .actions button.danger{background:transparent;border-color:var(--line);color:#bd5c4c}
+.panel{border-radius:20px;box-shadow:var(--shadow)}
+#newRecipe{min-height:48px;border-radius:14px}
+#formPanel{margin-top:18px!important}
+input,textarea,select{border-radius:13px;background:var(--card);border:1px solid var(--line)}
+.list{border-bottom-color:var(--line)}
+.bottom{z-index:30}
+.bottom button{transition:background .16s ease,color .16s ease}
+.bottom button.nav-active{background:var(--soft);color:var(--green)}
+#week .panel h2,#settings .panel h2{margin-top:2px}
+#shopping .list span{text-align:left}
+#analysisStatus{overflow-wrap:anywhere}
+@media(min-width:900px){
+ body{padding-left:0}
+ main{width:auto;max-width:1240px;margin-left:248px;margin-right:34px;padding-top:30px}
+ .top{padding:8px 0 22px}
+ .bottom{
+  left:0;right:auto;top:0;bottom:0;transform:none;width:220px;
+  border:0;border-right:1px solid var(--line);border-radius:0;
+  background:var(--card);box-shadow:none;backdrop-filter:none;
+  padding:30px 15px;display:flex;flex-direction:column;justify-content:flex-start;
+  align-items:stretch;gap:9px
+ }
+ .bottom:before{
+  content:"RecipeBox";display:block;font-size:25px;font-weight:850;letter-spacing:-1.2px;
+  color:var(--ink);padding:0 12px 34px;text-align:left
+ }
+ .bottom:after{
+  content:"DEINE KÜCHE. DEIN PLAN.";display:block;position:absolute;bottom:28px;left:27px;
+  font-size:9px;letter-spacing:1.2px;font-weight:800;color:var(--muted)
+ }
+ .bottom button{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;text-align:left;padding:13px 14px;border-radius:13px;font-size:20px}
+ .bottom button span{font-size:13px}
+ #importer.active{grid-template-columns:minmax(0,1fr) minmax(390px,.94fr);column-gap:clamp(28px,4vw,60px)}
+ #importer .hero{padding-top:40px}
+ #importer .ai-panel{margin-top:42px}
+ #importer .quick-row{max-width:600px}
+ #recipes .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #week.active{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+}
+@media(min-width:1300px){
+ main{margin-left:270px;margin-right:50px}
+ .bottom{width:240px;padding-left:18px;padding-right:18px}
+ #recipes .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:899px){
+ .hero{padding-top:18px}
+ .hero h1{letter-spacing:-1.5px}
+ .ai-panel{padding:19px;border-radius:21px}
+ .quick-row div{min-height:82px}
+ .card img{height:190px!important;max-height:190px!important}
+}
+@media(max-width:390px){
+ .quick-row{grid-template-columns:1fr;gap:7px}
+ .quick-row div{min-height:0;display:grid;grid-template-columns:32px 1fr;align-items:center;padding:10px 12px}
+ .bottom button span{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .page.active,.card,.btn,button{animation:none!important;transition:none!important}
+}
+
 </style>
 </head>
 <body>
 <main>
 <header class="top"><div><div class="brand">Recipe<span>Box</span></div><div class="muted">Vom Reel zum Wochenplan.</div></div><button class="theme-switch" id="theme" type="button" aria-label="Darstellung wechseln"><span class="sun">☀</span><span class="moon">☾</span><i></i></button></header>
-<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Teile ein Reel oder füge einen Videolink ein. RecipeBox übernimmt den geteilten Inhalt und erstellt daraus einen Rezeptentwurf.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><div class="share-hint"><div class="upload-symbol">↗</div><strong>Direkt aus Instagram teilen</strong><p class="muted">Öffne bei einem Reel das Teilen-Menü und wähle RecipeBox. Alternativ kannst du hier einen Videolink einfügen.</p></div><label for="socialUrl">Videolink</label><input id="socialUrl" type="url" placeholder="Instagram-, TikTok- oder Videolink"><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Teile ein Reel direkt mit RecipeBox oder nutze einen öffentlichenen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
+<section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Teile ein Video mit RecipeBox oder füge einen unterstützten Videolink ein. Die KI erstellt daraus einen Rezeptentwurf, den du anschließend prüfen und speichern kannst.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><div class="share-hint"><div class="upload-symbol">↗</div><strong>Direkt aus Instagram teilen</strong><p class="muted">Öffne bei einem Reel das Teilen-Menü und wähle RecipeBox. Alternativ kannst du hier einen Videolink einfügen.</p></div><label for="socialUrl">Videolink</label><input id="socialUrl" type="url" placeholder="Instagram-, TikTok- oder Videolink"><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Teile ein Video direkt mit RecipeBox oder nutze einen öffentlichen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
 <section id="recipes" class="page">
 <h1>Deine Rezeptsammlung</h1><p class="muted">Alles für eure nächste Meal-Prep-Woche an einem Ort.</p><button class="btn primary" id="newRecipe" type="button">＋ Neues Rezept hinzufügen</button><input id="search" placeholder="⌕  Rezepte durchsuchen …">
 <div class="tabs"><button class="active" data-filter="all">Alle</button><button data-filter="fav">♥ Favoriten</button></div>
