@@ -1,4 +1,4 @@
-name: RecipeBox browser and responsive tests
+name: RecipeBox cross-browser and device tests
 
 on:
   push:
@@ -12,12 +12,9 @@ permissions:
 
 jobs:
   browser-tests:
-    name: ${{ matrix.browser }} · responsive and app flows
+    name: Chromium, Firefox, WebKit and device profiles
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit, iphone-webkit, pixel-chromium]
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,18 +22,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install test dependencies
+      - name: Install dependencies
         run: npm install
-      - name: Install browser
-        run: npx playwright install --with-deps ${{ matrix.browser == 'iphone-webkit' && 'webkit' || matrix.browser == 'pixel-chromium' && 'chromium' || matrix.browser }}
-      - name: Run browser tests
-        run: npx playwright test --project=${{ matrix.browser }}
-      - name: Upload test report and failure evidence
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run cross-browser, device and responsive tests
+        run: npm run test:e2e
+      - name: Upload reports, screenshots and traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: recipebox-${{ matrix.browser }}-test-results
+          name: recipebox-test-results
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          if-no-files-found: warn
+          retention-days: 14
