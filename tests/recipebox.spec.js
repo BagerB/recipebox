@@ -17,7 +17,7 @@ test('app starts without uncaught JavaScript errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('layout stays within common phone, tablet and desktop widths', async ({ page }) => {
+test('layout stays within common phone, tablet and desktop widths', async ({ page }, testInfo) => {
   const widths = [320, 360, 375, 390, 414, 430, 600, 768, 820, 900, 1024, 1280, 1440, 1920];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -29,6 +29,9 @@ test('layout stays within common phone, tablet and desktop widths', async ({ pag
     }));
     expect(dimensions.document, `horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport + 1);
     expect(dimensions.body, `body overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+    if ([320, 390, 768, 1024, 1440].includes(width)) {
+      await page.screenshot({ path: testInfo.outputPath(`layout-${width}.png`), fullPage: true });
+    }
   }
 });
 
@@ -81,7 +84,7 @@ test('AI import handles a successful mocked response without calling paid servic
   await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
   await page.locator('#analyze').click();
   await expect(page.locator('#name')).toHaveValue('Mock-Rezept');
-  await expect(page.locator('#ingredients')).toContainText('2 Tomaten');
+  await expect(page.locator('#ingredients')).toHaveValue(/2 Tomaten/);
 });
 
 test('share target is declared and service worker handles incoming shares', async ({ page }) => {
