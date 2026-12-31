@@ -1,0 +1,97 @@
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('rb-theme', 'light');
+  });
+  await page.goto('/');
+  await expect(page.locator('#importer')).toBeVisible();
+});
+
+test('app starts without uncaught JavaScript errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Ein Reel/i })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('layout stays within common phone, tablet and desktop widths', async ({ page }) => {
+  const widths = [320, 360, 375, 390, 414, 430, 600, 768, 820, 900, 1024, 1280, 1440, 1920];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(60);
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth
+    }));
+    expect(dimensions.document, `horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport + 1);
+    expect(dimensions.body, `body overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+});
+
+test('theme switch changes between light and dark', async ({ page }) => {
+  await page.locator('#theme').click();
+  await expect(page.locator('body')).toHaveClass(/dark/);
+  await page.locator('#theme').click();
+  await expect(page.locator('body')).not.toHaveClass(/dark/);
+});
+
+test('create, search, favourite and delete a recipe', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Test-Gnocchi');
+  await page.locator('#category').fill('Pasta');
+  await page.locator('#servings').fill('2');
+  await page.locator('#ingredients').fill('400 g Gnocchi\n200 g Tomaten');
+  await page.locator('#steps').fill('Alles kochen.\nServieren.');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+  await expect(page.locator('#cards')).toContainText('Test-Gnocchi');
+  await page.locator('#search').fill('Gnocchi');
+  await expect(page.locator('#cards')).toContainText('Test-Gnocchi');
+  await page.locator('#cards [data-fav]').click();
+  await page.locator('.tabs [data-filter="fav"]').click();
+  await expect(page.locator('#cards')).toContainText('Test-Gnocchi');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#cards [data-del]').click();
+  await expect(page.locator('#cards')).not.toContainText('Test-Gnocchi');
+});
+
+test('weekly plan and shopping list render selected recipes', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Meal Prep Test');
+  await page.locator('#ingredients').fill('250 g Reis\n1 Dose Bohnen');
+  await page.locator('#steps').fill('Kochen.');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+  await page.locator('[data-page="week"]').click();
+  await page.locator('#weekChoices input[type="checkbox"]').first().check();
+  await expect(page.locator('#shopping')).toContainText('Reis');
+  await expect(page.locator('#shopping')).toContainText('Bohnen');
+});
+
+test('AI import handles a successful mocked response without calling paid services', async ({ page }) => {
+  await page.route('https://recipebox-ai.bager-bin.workers.dev/**', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\n1 EL Öl', steps: 'Schneiden.\nBraten.', notes: '' }
+    }) });
+  });
+  await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
+  await page.locator('#analyze').click();
+  await expect(page.locator('#name')).toHaveValue('Mock-Rezept');
+  await expect(page.locator('#ingredients')).toContainText('2 Tomaten');
+});
+
+test('share target is declared and service worker handles incoming shares', async ({ page }) => {
+  const manifest = await page.request.get('/manifest.webmanifest');
+  expect(manifest.ok()).toBeTruthy();
+  const data = await manifest.json();
+  expect(data.share_target.action).toBe('./share-target/');
+  expect(data.share_target.method).toBe('POST');
+  expect(data.share_target.params.files[0].accept).toContain('video/*');
+  const sw = await (await page.request.get('/sw.js')).text();
+  expect(sw).toContain("request.method === 'POST'");
+  expect(sw).toContain("endsWith('/share-target/')");
+});
