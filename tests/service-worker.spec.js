@@ -100,3 +100,55 @@ test('deployed Gemini worker extracts a recipe from Instagram caption text', asy
   expect(payload.recipe?.ingredients).toContain('Nudeln');
   expect(payload.recipe?.steps).toContain('Nudeln');
 });
+
+
+test('Android share receiver also finds a URL shared in the title field', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Android-style share payload is validated in Chromium.');
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  try {
+    await page.goto(baseURL + '/tests/sw-client.html');
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+    await page.evaluate(async () => {
+      const form = new FormData();
+      form.append('title', 'https://www.instagram.com/reel/DhN2uALTjb8/');
+      form.append('text', 'Shared from Instagram');
+      await fetch('./share-target/', { method: 'POST', body: form });
+    });
+    await page.goto(baseURL + '/?shared=1');
+    await expect(page.locator('#socialUrl')).toHaveValue('https://www.instagram.com/reel/DhN2uALTjb8/');
+  } finally {
+    await context.close();
+  }
+});
+
+test('deployed worker checks public Instagram metadata for real Reel examples', async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'One real Instagram metadata check is sufficient.');
+  const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
+  const origin = 'https://bagerb.github.io';
+  const examples = [
+    'https://www.instagram.com/reel/DhN2uALTjb8/',
+    'https://www.instagram.com/p/fA9uwTtkSN/'
+  ];
+  for (const url of examples) {
+    const response = await request.post(endpoint, {
+      headers: { Origin: origin },
+      data: { url, inspectInstagram: true },
+      timeout: 45000
+    });
+    const body = await response.text();
+    expect(response.status(), body).toBe(200);
+    const payload = JSON.parse(body);
+    expect(payload.instagramMetadata).toBeTruthy();
+    console.log('Instagram metadata check', url, JSON.stringify({
+      title: payload.instagramMetadata.title,
+      captionAvailable: !!payload.instagramMetadata.caption,
+      captionSource: payload.instagramMetadata.captionSource,
+      oembedAvailable: payload.instagramMetadata.oembedAvailable,
+      embedAvailable: payload.instagramMetadata.embedAvailable,
+      imageAvailable: !!payload.instagramMetadata.imageUrl
+    }));
+  }
+});
