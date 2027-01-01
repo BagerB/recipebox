@@ -53,3 +53,29 @@ test('service worker receives a shared video file and stores it locally', async 
     await context.close();
   }
 });
+
+test('deployed AI worker answers CORS preflight and validates input without calling Gemini', async ({ request, browserName }) => {
+  test.skip(browserName !== 'chromium', 'One live smoke check is sufficient.');
+  const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
+  const origin = 'https://bagerb.github.io';
+
+  const preflight = await request.fetch(endpoint, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: origin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type'
+    }
+  });
+  expect(preflight.status()).toBe(204);
+  expect(preflight.headers()['access-control-allow-origin']).toBe(origin);
+
+  const invalid = await request.post(endpoint, {
+    headers: { Origin: origin },
+    data: { url: 'not-a-valid-url' }
+  });
+  expect(invalid.status()).toBe(400);
+  expect(invalid.headers()['access-control-allow-origin']).toBe(origin);
+  const payload = await invalid.json();
+  expect(payload.error).toContain('gültige URL');
+});
