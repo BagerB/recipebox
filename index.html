@@ -307,11 +307,33 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
  .page.active,.card,.btn,button{animation:none!important;transition:none!important}
 }
 
+
+/* RecipeBox cinematic launch intro */
+.brand-lockup{display:flex;align-items:center;gap:10px}
+.brand-mark{width:42px;height:42px;display:block;border-radius:12px;box-shadow:0 3px 10px rgba(20,48,31,.12)}
+#recipeboxIntro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f3f0e7;opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+#recipeboxIntro.intro-out{opacity:0;visibility:hidden;pointer-events:none}
+#recipeboxIntro .intro-content{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:24px}
+#recipeboxIntro img{width:min(62vw,280px);height:auto;filter:drop-shadow(0 18px 28px rgba(26,56,37,.12));animation:rbLogoReveal 1.15s cubic-bezier(.2,.8,.2,1) both}
+#recipeboxIntro .intro-wordmark{font-family:Georgia,'Times New Roman',serif;font-size:clamp(34px,8vw,48px);font-weight:700;letter-spacing:-1.6px;color:#183b2b;opacity:0;animation:rbWordReveal .7s ease .42s forwards}
+#recipeboxIntro .intro-wordmark span{color:#7b985f}
+#recipeboxIntro .intro-line{width:54px;height:2px;background:#9bad7c;transform:scaleX(0);transform-origin:center;animation:rbLineReveal .5s ease .65s forwards}
+@keyframes rbLogoReveal{0%{opacity:0;transform:scale(.82) translateY(16px)}65%{opacity:1;transform:scale(1.035) translateY(0)}100%{opacity:1;transform:scale(1)}}
+@keyframes rbWordReveal{to{opacity:1;transform:translateY(0)}}
+@keyframes rbLineReveal{to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#recipeboxIntro img,#recipeboxIntro .intro-wordmark,#recipeboxIntro .intro-line{animation:none;opacity:1;transform:none}#recipeboxIntro{transition:none}}
 </style>
 </head>
 <body>
+<div id="recipeboxIntro" aria-label="RecipeBox startet" role="status">
+  <div class="intro-content">
+    <img src="./icon.svg" alt="" width="280" height="280">
+    <div class="intro-wordmark">Recipe<span>Box</span></div>
+    <div class="intro-line"></div>
+  </div>
+</div>
 <main>
-<header class="top"><div><div class="brand">Recipe<span>Box</span></div><div class="muted">Vom Reel zum Wochenplan.</div></div><button class="theme-switch" id="theme" type="button" aria-label="Darstellung wechseln"><span class="sun">☀</span><span class="moon">☾</span><i></i></button></header>
+<header class="top"><div class="brand-lockup"><img class="brand-mark" src="./icon-192.svg" alt=""><div><div class="brand">Recipe<span>Box</span></div><div class="muted">Vom Reel zum Wochenplan.</div></div></div><button class="theme-switch" id="theme" type="button" aria-label="Darstellung wechseln"><span class="sun">☀</span><span class="moon">☾</span><i></i></button></header>
 <section id="importer" class="page active"><div class="hero"><div class="eyebrow">RECIPEBOX AI · DEIN REZEPT-ASSISTENT</div><h1>Ein Reel. Ein Rezept. Fertig.</h1><p class="muted">Teile ein Video mit RecipeBox oder füge einen unterstützten Videolink ein. Die KI erstellt daraus einen Rezeptentwurf, den du anschließend prüfen und speichern kannst.</p></div><div class="panel ai-panel"><div class="ai-icon">✦</div><h2>Video mit KI in ein Rezept verwandeln</h2><div class="share-hint"><div class="upload-symbol">↗</div><strong>Direkt aus Instagram teilen</strong><p class="muted">Öffne bei einem Reel das Teilen-Menü und wähle RecipeBox. Alternativ kannst du hier einen Videolink einfügen.</p></div><label for="socialUrl">Videolink</label><input id="socialUrl" type="url" placeholder="Instagram-, TikTok- oder Videolink"><div class="actions"><button class="btn" id="pasteLink" type="button">Link aus Zwischenablage einfügen</button><label class="btn" for="videoFile">Videodatei auswählen<input id="videoFile" type="file" accept="video/*" hidden></label></div><p class="note">Android: RecipeBox kann im Teilen-Menü erscheinen (wenn Instagram Link oder Videodatei weitergibt). iPhone: Link kopieren und hier einfügen oder eine Videodatei aus Fotos/Dateien auswählen.</p><label for="captionText">Rezepttext / Instagram-Caption (optional)</label><textarea id="captionText" rows="4" placeholder="Wenn Instagram nur den Link teilt: Caption, Zutaten oder Rezepttext hier einfügen."></textarea><p class="note">RecipeBox versucht zuerst, öffentliche Instagram-Metadaten und eine verfügbare Caption automatisch zu lesen. Wenn Instagram nichts davon freigibt, kannst du die Caption einfügen oder eine Videodatei auswählen.</p><button class="btn primary analyze" id="analyze" type="button">✦ Rezept mit KI erstellen</button><p class="note" id="analysisStatus">Teile ein Video direkt mit RecipeBox oder nutze einen öffentlichen YouTube-Link. Das Video wird zur Analyse an Google Gemini übertragen und nicht in deiner RecipeBox-Sammlung gespeichert.</p></div><div class="quick-row"><div><strong>01</strong><span>Video auswählen</span></div><div><strong>02</strong><span>KI erkennt Rezept</span></div><div><strong>03</strong><span>Prüfen & speichern</span></div></div><div class="section-head"><div><h2>Deine Rezeptsammlung</h2><p class="muted">Alle gespeicherten Ideen an einem Ort.</p></div><button class="btn" id="goRecipes">Sammlung öffnen</button></div></section>
 <section id="recipes" class="page">
 <h1>Deine Rezeptsammlung</h1><p class="muted">Alles für eure nächste Meal-Prep-Woche an einem Ort.</p><button class="btn primary" id="newRecipe" type="button">＋ Neues Rezept hinzufügen</button><input id="search" placeholder="⌕  Rezepte durchsuchen …">
@@ -507,7 +529,15 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
     document.addEventListener('visibilitychange',checkForUpdates);
     window.setInterval(checkForUpdates,5*60*1000);
   }).catch(function(){});
-}consumeSharedContent();render();
+}(function(){
+ const intro=document.getElementById('recipeboxIntro');
+ if(!intro)return;
+ let seen=false;
+ try{seen=sessionStorage.getItem('recipebox-intro-seen')==='1';sessionStorage.setItem('recipebox-intro-seen','1')}catch(e){}
+ if(seen){intro.remove();return}
+ window.setTimeout(function(){intro.classList.add('intro-out');window.setTimeout(function(){intro.remove()},600)},2050);
+})();
+consumeSharedContent();render();
 })();
 </script>
 </body></html>
