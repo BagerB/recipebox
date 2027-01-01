@@ -7,13 +7,6 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/');
   await expect(page.locator('#importer')).toBeVisible();
-  // Prevent a late service-worker activation from reloading the page mid-test.
-  await page.evaluate(async () => {
-    if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.ready.catch(() => null);
-      if (registration) await registration.unregister();
-    }
-  });
 });
 
 test('app starts without uncaught JavaScript errors', async ({ page }) => {
@@ -78,7 +71,7 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
   await page.locator('#name').fill('Meal Prep Test');
   await page.locator('#sourceServings').fill('2');
   await page.locator('#servings').fill('4');
-  await page.locator('#ingredients').fill('250 g Reis\\n1 Dose Bohnen');
+  await page.locator('#ingredients').fill('250 g Reis\n1 Dose Bohnen');
   await page.locator('#steps').fill('Kochen.');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('[data-page="week"]').click();
@@ -88,17 +81,13 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
 });
 
 test('AI import handles a successful mocked response without calling paid services', async ({ page }) => {
-  await page.evaluate(() => {
-    const realFetch = window.fetch.bind(window);
-    window.fetch = async (input, init) => {
-      if (typeof input === 'string' && input.startsWith('https://recipebox-ai.bager-bin.workers.dev/')) {
-        return new Response(JSON.stringify({
-          recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\n1 EL Öl', steps: 'Schneiden.\nBraten.', notes: '', imageTimestampSeconds: 0 }
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      }
-      return realFetch(input, init);
-    };
-  });
+  await page.route('https://recipebox-ai.bager-bin.workers.dev/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\\n1 EL Öl', steps: 'Schneiden.\\nBraten.', notes: '', imageTimestampSeconds: 0 }
+    })
+  }));
   await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
   await page.locator('#analyze').click();
   await expect(page.locator('#name')).toHaveValue('Mock-Rezept');
