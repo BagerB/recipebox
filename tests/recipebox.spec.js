@@ -80,6 +80,26 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
   await expect(page.locator('#shopping')).toContainText('Bohnen');
 });
 
+test('unknown original servings do not trigger invented ingredient scaling', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Rezept ohne Portionsangabe');
+  await page.locator('#sourceServings').fill('');
+  await page.locator('#servings').fill('2');
+  await page.locator('#ingredients').fill('250 g Reis');
+  await page.locator('#steps').fill('Kochen.');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+
+  await page.locator('#cards [data-edit]').click();
+  await page.locator('#servings').fill('4');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+
+  await page.locator('[data-page="week"]').click();
+  await page.locator('#weekChoices input[type="checkbox"]').first().check();
+  await expect(page.locator('#shopping')).toContainText('250 g Reis');
+  await expect(page.locator('#shopping')).not.toContainText('500 g Reis');
+});
+
 test('AI import handles a successful mocked response without calling paid services', async ({ page }) => {
   await page.route('https://recipebox-ai.bager-bin.workers.dev/**', route => route.fulfill({
     status: 200,
