@@ -361,7 +361,7 @@ el('pasteLink').addEventListener('click',async function(){
  try{
   if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('Die Zwischenablage ist in diesem Browser nicht verfügbar.');
   const value=(await navigator.clipboard.readText()).trim();
-  const match=value.match(/https?:\\/\\/[^\\s]+/i);
+  const match=value.match(/https?:\/\/[^\s]+/i);
   if(!match)throw new Error('In der Zwischenablage wurde kein Link gefunden.');
   el('socialUrl').value=match[0].replace(/[),.]+$/,'');
   el('analysisStatus').textContent='Link aus der Zwischenablage übernommen. Du kannst jetzt die KI-Analyse starten.';
