@@ -115,6 +115,84 @@ function isInstagram(url) {
   return ["instagram.com", "www.instagram.com", "m.instagram.com"].includes(url.hostname.toLowerCase());
 }
 
+function decodeHtml(value) {
+  return String(value || "")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">").replace(/&nbsp;/gi, " ")
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+function readMeta(html, wanted) {
+  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    const attrs = {};
+    for (const match of tag.matchAll(/([\\w:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/g)) {
+      attrs[match[1].toLowerCase()] = decodeHtml(match[2] ?? match[3] ?? match[4] ?? "");
+    }
+    const key = String(attrs.property || attrs.name || "").toLowerCase();
+    if (wanted.includes(key) && attrs.content) return attrs.content.trim();
+  }
+  return "";
+}
+
+async function getInstagramMetadata(permalink) {
+  const result = {
+    title: "", caption: "", captionSource: "", imageUrl: "",
+    oembedAvailable: false, embedAvailable: false, oembedType: ""
+  };
+  const pageUrl = new URL(permalink);
+  pageUrl.search = "";
+  pageUrl.hash = "";
+  const oembedUrl = "https://graph.facebook.com/v27.0/instagram_oembed?url=" +
+    encodeURIComponent(pageUrl.toString()) + "&hidecaption=false&omitscript=true";
+
+  const [embedResult, pageResult] = await Promise.allSettled([
+    fetch(oembedUrl, { headers: { "Accept": "application/json" } }),
+    fetch(pageUrl.toString(), {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)",
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"
+      },
+      redirect: "follow"
+    })
+  ]);
+
+  if (embedResult.status === "fulfilled" && embedResult.value.ok) {
+    try {
+      const data = await embedResult.value.json();
+      result.oembedAvailable = true;
+      result.embedAvailable = typeof data.html === "string" && data.html.length > 0;
+      result.oembedType = String(data.type || "");
+      const embeddedText = decodeHtml(String(data.html || "").replace(/<[^>]*>/g, " ")).replace(/\\s+/g, " ").trim();
+      if (embeddedText.length > 25) {
+        result.caption = embeddedText;
+        result.captionSource = "oEmbed HTML";
+      }
+    } catch {}
+  }
+
+  if (pageResult.status === "fulfilled" && pageResult.value.ok) {
+    try {
+      const html = (await pageResult.value.text()).slice(0, 3_000_000);
+      result.title = readMeta(html, ["og:title", "twitter:title"]) ||
+        decodeHtml((html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1] || "").trim();
+      result.imageUrl = readMeta(html, ["og:image", "twitter:image"]);
+      const pageCaption = readMeta(html, ["og:description", "description", "twitter:description"]);
+      if (pageCaption.length > result.caption.length) {
+        result.caption = pageCaption;
+        result.captionSource = "öffentliche Seiten-Metadaten";
+      }
+    } catch {}
+  }
+
+  result.caption = decodeHtml(result.caption).replace(/\\s+/g, " ").trim().slice(0, 12000);
+  result.title = decodeHtml(result.title).replace(/\\s+/g, " ").trim().slice(0, 500);
+  return result;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -153,6 +231,7 @@ export default {
     let video = null;
     let description = "";
     let instagramTextOnly = false;
+    let instagramMetadata = null;
     if (!uploadedFile) {
       const raw = String(body.url || "").trim();
       if (!raw || raw.length > 2000) return json({ error: "Bitte wähle ein Video aus oder füge einen YouTube-Link ein." }, 400);
@@ -162,9 +241,19 @@ export default {
         description = await getYouTubeDescription(video.toString());
       } else if (isInstagram(video)) {
         instagramTextOnly = true;
+        instagramMetadata = await getInstagramMetadata(video.toString());
+        if (body.inspectInstagram === true) {
+          return json({ instagramMetadata });
+        }
         description = String(body.text || "").trim().slice(0, 12000);
         if (!description || description.length < 25) {
-          return json({ error: "Der Instagram-Link ist angekommen, aber es wurde keine Videodatei oder Caption mitgeschickt. Die offizielle Instagram-oEmbed-Schnittstelle liefert nur Einbettungsdaten, keine Videodatei für die KI. Wenn Instagram beim Teilen tatsächlich eine Videodatei an RecipeBox übergibt, können wir sie direkt analysieren; andernfalls kann die KI nur den mitgeteilten Rezepttext auswerten. Bitte teile zusätzlich die Caption oder nutze die Video-Datei-Freigabe, falls dein Gerät sie anbietet." }, 422);
+          description = instagramMetadata.caption || "";
+        }
+        if (!description || description.length < 25) {
+          return json({
+            error: "Instagram hat den Link erkannt, aber keine öffentlich lesbare Rezept-Caption mitgeliefert. Die Einbettungsdaten reichen nicht für eine Videoanalyse. Wenn dein Gerät eine Videodatei teilt, können wir diese analysieren; sonst füge bitte die Caption ein.",
+            instagramMetadata
+          }, 422);
         }
       } else {
         return json({ error: "Für die automatische Videoanalyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram kann derzeit nur anhand des beim Teilen mitgelieferten Rezepttexts ausgewertet werden." }, 422);
