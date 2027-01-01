@@ -135,3 +135,22 @@ test('share target is declared and service worker handles incoming shares', asyn
   expect(sw).toContain("request.method === 'POST'");
   expect(sw).toContain("endsWith('/share-target/')");
 });
+
+test('Instagram caption entered manually is sent to the AI worker', async ({ page }) => {
+  let receivedText = '';
+  await page.route('https://recipebox-ai.bager-bin.workers.dev/**', async route => {
+    receivedText = route.request().postDataJSON().text;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        recipe: { title: 'Tomaten-Nudeln', category: 'Pasta', servings: 2, ingredients: '200 g Nudeln\\n2 Tomaten', steps: 'Nudeln kochen.\\nTomaten anbraten.', notes: '', imageTimestampSeconds: 0 }
+      })
+    });
+  });
+  await page.locator('#socialUrl').fill('https://www.instagram.com/reel/example/');
+  await page.locator('#captionText').fill('Zutaten: 200 g Nudeln, 2 Tomaten. Nudeln kochen und Tomaten anbraten.');
+  await page.locator('#analyze').click();
+  await expect(page.locator('#name')).toHaveValue('Tomaten-Nudeln');
+  expect(receivedText).toContain('200 g Nudeln');
+});
