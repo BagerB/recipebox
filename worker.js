@@ -23,7 +23,8 @@ async function getYouTubeDescription(videoUrl) {
         "User-Agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)",
         "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"
       },
-      redirect: "follow"
+      redirect: "follow",
+      signal: AbortSignal.timeout(10000)
     });
     if (!page.ok) return "";
     const html = await page.text();
@@ -149,7 +150,7 @@ async function getInstagramMetadata(permalink) {
     encodeURIComponent(pageUrl.toString()) + "&hidecaption=false&omitscript=true";
 
   const [embedResult, pageResult] = await Promise.allSettled([
-    fetch(oembedUrl, { headers: { "Accept": "application/json" } }),
+    fetch(oembedUrl, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(10000) }),
     fetch(pageUrl.toString(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)",
