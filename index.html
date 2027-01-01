@@ -389,7 +389,7 @@ async function consumeSharedContent(){
    const sharedText=String(item.text||'');
    sharedCaptionText=sharedText.replace(/https?:\/\/[^\s]+/ig,' ').trim().slice(0,12000);
    el('captionText').value=sharedCaptionText;
-   const candidate=String(item.url||sharedText||'');
+   const candidate=[item.url,sharedText,item.title].filter(Boolean).join(' ');
    const match=candidate.match(/https?:\/\/[^\s]+/i);
    if(match)el('socialUrl').value=match[0].replace(/[),.]+$/,'');
    const isInstagram=/instagram\.com\//i.test(el('socialUrl').value);
