@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   // Avoid service-worker activation reloads while interacting with the form.
   await page.evaluate(async () => {
     if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.getRegistration();
+      const registration = await navigator.serviceWorker.ready.catch(() => null);
       if (registration) await registration.unregister();
     }
   });
