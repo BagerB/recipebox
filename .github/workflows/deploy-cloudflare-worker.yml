@@ -21,3 +21,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           wranglerVersion: '4.177.0'
+      - name: Verify Gemini API secret is available on the deployed Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CI: true
+        run: |
+          npx --yes wrangler@4.177.0 secret list --name recipebox-ai --format json > /tmp/recipebox-worker-secrets.json
+          node -e "const fs=require('node:fs'); const secrets=JSON.parse(fs.readFileSync('/tmp/recipebox-worker-secrets.json','utf8')); if(!secrets.some(secret=>secret.name==='GEMINI_API_KEY')) { console.error('Missing Cloudflare Worker secret GEMINI_API_KEY. Add it to recipebox-ai as a Secret; do not put its value in GitHub or source code.'); process.exit(1); } console.log('Verified GEMINI_API_KEY is configured. Its value was not read or displayed.');"
