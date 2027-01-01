@@ -130,7 +130,6 @@ export default {
     }
 
     if (request.method !== "POST") return json({ error: "Nur POST ist erlaubt." }, 405);
-    if (!env.GEMINI_API_KEY) return json({ error: "Der KI-Schlüssel fehlt noch in den Worker-Secrets." }, 503);
 
     let body = {};
     let uploadedFile = null;
@@ -171,6 +170,8 @@ export default {
         return json({ error: "Für die automatische Videoanalyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram kann derzeit nur anhand des beim Teilen mitgelieferten Rezepttexts ausgewertet werden." }, 422);
       }
     }
+
+    if (!env.GEMINI_API_KEY) return json({ error: "Der KI-Schlüssel fehlt noch in den Worker-Secrets." }, 503);
 
     const prompt = `Analysiere das bereitgestellte Rezeptmaterial.
 Die Beschreibung bzw. der geteilte Text ist eine wichtige Rezeptquelle: Lies ihn vollständig und übernimm daraus ausdrücklich genannte Zutaten und Mengen exakt.
