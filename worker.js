@@ -165,7 +165,7 @@ export default {
         instagramTextOnly = true;
         description = String(body.text || "").trim().slice(0, 12000);
         if (!description || description.length < 25) {
-          return json({ error: "Der Instagram-Link ist angekommen. Instagram übergibt hier aber nur den Link, nicht das Reel-Video oder dessen vollständige Beschreibung. Teile zusätzlich den Rezepttext aus der Caption oder nutze vorerst einen öffentlichen YouTube-Link." }, 422);
+          return json({ error: "Der Instagram-Link ist angekommen, aber es wurde keine Videodatei oder Caption mitgeschickt. Die offizielle Instagram-oEmbed-Schnittstelle liefert nur Einbettungsdaten, keine Videodatei für die KI. Wenn Instagram beim Teilen tatsächlich eine Videodatei an RecipeBox übergibt, können wir sie direkt analysieren; andernfalls kann die KI nur den mitgeteilten Rezepttext auswerten. Bitte teile zusätzlich die Caption oder nutze die Video-Datei-Freigabe, falls dein Gerät sie anbietet." }, 422);
         }
       } else {
         return json({ error: "Für die automatische Videoanalyse werden aktuell öffentliche YouTube-Videos unterstützt. Instagram kann derzeit nur anhand des beim Teilen mitgelieferten Rezepttexts ausgewertet werden." }, 422);
