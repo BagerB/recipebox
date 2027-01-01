@@ -154,3 +154,23 @@ test('Instagram caption entered manually is sent to the AI worker', async ({ pag
   await expect(page.locator('#name')).toHaveValue('Tomaten-Nudeln');
   expect(receivedText).toContain('200 g Nudeln');
 });
+
+test('recipe detail opens inside the app with styling and a working back button', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Cremige Test-Gnocchi');
+  await page.locator('#sourceServings').fill('2');
+  await page.locator('#servings').fill('2');
+  await page.locator('#ingredients').fill('400 g Gnocchi\\n200 ml Sahne');
+  await page.locator('#steps').fill('Gnocchi kochen.\\nMit Sahne vermengen.');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+  await page.locator('#cards [data-open]').click();
+  await expect(page.locator('#recipeDetail')).toBeVisible();
+  await expect(page.locator('#recipeDetail')).toContainText('Cremige Test-Gnocchi');
+  await expect(page.locator('#recipeDetail')).toContainText('400 g Gnocchi');
+  await expect(page.locator('#recipeDetail')).toContainText('Gnocchi kochen.');
+  await expect(page.locator('#detailBack')).toBeVisible();
+  await page.locator('#detailBack').click();
+  await expect(page.locator('#recipes')).toBeVisible();
+  await expect(page.locator('#cards')).toContainText('Cremige Test-Gnocchi');
+});
