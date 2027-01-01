@@ -18,6 +18,13 @@ const viewports = [
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#importer')).toBeVisible();
+  // Avoid service-worker activation reloads while interacting with the form.
+  await page.evaluate(async () => {
+    if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) await registration.unregister();
+    }
+  });
 });
 
 for (const viewport of viewports) {
@@ -53,6 +60,8 @@ test('theme switch changes the appearance', async ({ page }) => {
 test('a recipe can be created and shown in the collection', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
+  await expect(page.locator('#formPanel')).toBeVisible();
+  await expect(page.locator('#steps')).toBeVisible();
   await page.locator('#name').fill('Playwright Testgericht');
   await page.locator('#category').fill('Test');
   await page.locator('#servings').fill('2');
