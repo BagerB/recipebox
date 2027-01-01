@@ -7,6 +7,13 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/');
   await expect(page.locator('#importer')).toBeVisible();
+  // Prevent a late service-worker activation from reloading the page mid-test.
+  await page.evaluate(async () => {
+    if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) await registration.unregister();
+    }
+  });
 });
 
 test('app starts without uncaught JavaScript errors', async ({ page }) => {
@@ -81,7 +88,7 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
 });
 
 test('AI import handles a successful mocked response without calling paid services', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.evaluate(() => {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       if (typeof input === 'string' && input.startsWith('https://recipebox-ai.bager-bin.workers.dev/')) {
@@ -92,7 +99,6 @@ test('AI import handles a successful mocked response without calling paid servic
       return realFetch(input, init);
     };
   });
-  await page.reload();
   await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
   await page.locator('#analyze').click();
   await expect(page.locator('#name')).toHaveValue('Mock-Rezept');
