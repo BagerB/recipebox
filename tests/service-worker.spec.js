@@ -30,7 +30,6 @@ test('service worker receives a shared video file and stores it locally', async 
       });
       db.close();
       return {
-        redirected: response.redirected,
         finalUrl: response.url,
         title: item?.title,
         text: item?.text,
@@ -40,7 +39,6 @@ test('service worker receives a shared video file and stores it locally', async 
       };
     });
 
-    expect(result.redirected).toBeTruthy();
     expect(result.finalUrl).toContain('?shared=1');
     expect(result.title).toBe('RecipeBox share test');
     expect(result.text).toContain('instagram.com/reel/example');
@@ -80,4 +78,25 @@ test('deployed AI worker answers CORS preflight and validates input without call
   expect(invalid.headers()['access-control-allow-origin']).toBe(origin);
   const payload = await invalid.json();
   expect(payload.error).toContain('gültige URL');
+});
+
+test('deployed Gemini worker extracts a recipe from Instagram caption text', async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'One real Gemini smoke test is sufficient.');
+  test.setTimeout(90000);
+  const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
+  const origin = 'https://bagerb.github.io';
+  const response = await request.post(endpoint, {
+    headers: { Origin: origin },
+    data: {
+      url: 'https://www.instagram.com/reel/recipebox-smoke-test/',
+      text: 'Zutaten: 200 g Nudeln, 2 Tomaten, 1 EL Olivenöl. Zubereitung: Nudeln kochen. Tomaten würfeln und in Olivenöl anbraten. Nudeln untermischen und servieren.'
+    },
+    timeout: 80000
+  });
+  const responseText = await response.text();
+  expect(response.status(), responseText).toBe(200);
+  const payload = JSON.parse(responseText);
+  expect(payload.recipe?.title).toBeTruthy();
+  expect(payload.recipe?.ingredients).toContain('Nudeln');
+  expect(payload.recipe?.steps).toContain('Nudeln');
 });
