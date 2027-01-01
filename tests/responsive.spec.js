@@ -18,13 +18,6 @@ const viewports = [
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#importer')).toBeVisible();
-  // Avoid service-worker activation reloads while interacting with the form.
-  await page.evaluate(async () => {
-    if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.ready.catch(() => null);
-      if (registration) await registration.unregister();
-    }
-  });
 });
 
 for (const viewport of viewports) {
