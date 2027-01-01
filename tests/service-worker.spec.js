@@ -125,6 +125,7 @@ test('Android share receiver also finds a URL shared in the title field', async 
 });
 
 test('deployed worker checks public Instagram metadata for real Reel examples', async ({ request }, testInfo) => {
+  test.setTimeout(120000);
   test.skip(testInfo.project.name !== 'chromium-desktop', 'One real Instagram metadata check is sufficient.');
   const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
   const origin = 'https://bagerb.github.io';
@@ -150,5 +151,20 @@ test('deployed worker checks public Instagram metadata for real Reel examples', 
       embedAvailable: payload.instagramMetadata.embedAvailable,
       imageAvailable: !!payload.instagramMetadata.imageUrl
     }));
+    if (url === examples[0]) {
+      const automatic = await request.post(endpoint, {
+        headers: { Origin: origin },
+        data: { url },
+        timeout: 60000
+      });
+      const automaticBody = await automatic.text();
+      console.log('Instagram URL-only import result', automatic.status(), automaticBody.slice(0, 1200));
+      expect([200, 422]).toContain(automatic.status());
+      if (automatic.status() === 200) {
+        const imported = JSON.parse(automaticBody);
+        expect(imported.recipe?.ingredients).toBeTruthy();
+        expect(imported.recipe?.steps).toBeTruthy();
+      }
+    }
   }
 });
