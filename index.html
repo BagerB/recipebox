@@ -174,6 +174,11 @@ body.dark #theme.theme-switch .moon{color:#14251c}
 .analyze:disabled{opacity:.65;cursor:wait}
 
 
+/* Portion scaling controls and live preview */
+#portionPreview{white-space:pre-line}
+.detail-portions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.detail-portions label{margin:0 0 0 auto}
+.detail-portions input{width:84px;min-width:84px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
 /* In-app recipe detail view */
 #recipeDetail .detail-back{margin:8px 0 18px}
 .detail-heading{padding:10px 2px 18px}
@@ -315,6 +320,7 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 <h2 id="formTitle">Rezept hinzufügen</h2><form id="form">
 <input type="hidden" id="rid"><label>Rezeptname</label><input id="name" required placeholder="z. B. Cremige Gnocchi">
 <div class="row"><div><label>Kategorie</label><input id="category" placeholder="Pasta"></div><div><label>Originale Portionen im Rezept</label><input id="sourceServings" type="number" min="1" value="2"></div><div><label>Gewünschte Portionen</label><input id="servings" type="number" min="1" value="2"></div></div>
+<div id="portionPreview" class="note" aria-live="polite" style="margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px">Ändere die gewünschte Portionszahl, um die umgerechneten Zutaten zu sehen.</div>
 <label>Rezept- oder Videolink</label><input id="url" type="url" placeholder="https://…">
 <label>Zutaten – eine pro Zeile</label><textarea id="ingredients" rows="5" placeholder="400 g Gnocchi&#10;200 g Tomaten&#10;150 ml Sahne"></textarea>
 <label>Zubereitung</label><textarea id="steps" rows="4" placeholder="Schritt für Schritt …"></textarea>
@@ -363,8 +369,19 @@ el('weekChoices').innerHTML=db.recipes.map(function(r){return '<div class="list"
 let sums={};db.week.map(function(id){return db.recipes.find(function(r){return r.id===id})}).filter(Boolean).forEach(function(r){(r.ingredients||'').split('\n').forEach(function(line){let s=scaleIngredient(line.trim(),r);if(!s)return;let m=s.match(/^([\d.,]+)\s*(g|kg|ml|l|stk\.?|el|tl)?\s+(.+)$/i);if(m){let unit=(m[2]||'').toLowerCase();let n=parseFloat(m[1].replace(',','.'));let k=m[3].toLowerCase()+'|'+unit;if(!sums[k])sums[k]={n:0,u:unit,name:m[3]};sums[k].n+=n}else{sums[s.toLowerCase()]={raw:s}}})});
 let keys=Object.keys(sums);el('shopping').innerHTML=keys.length?keys.map(function(k){let v=sums[k],txt=v.raw||((+v.n.toFixed(2))+' '+v.u+' '+v.name);return '<div class="list"><input type="checkbox" data-check="'+esc(k)+'" '+(db.checked.includes(k)?'checked':'')+'><span>'+esc(txt)+'</span></div>'}).join(''):'<p class="muted">Wähle Rezepte für deine Woche aus.</p>';
 }
-function resetForm(){el('form').reset();el('rid').value='';el('sourceServings').value=2;el('servings').value=2;el('formTitle').textContent='Rezept hinzufügen';pendingImageData=null;el('imagePicker').classList.add('hidden');el('imagePreview').style.display='none';if(!el('analyze').disabled){sharedVideoFile=null;sharedCaptionText='';el('videoFile').value=''}}
-function edit(r){el('formPanel').classList.remove('hidden');el('rid').value=r.id;el('name').value=r.title;el('category').value=r.category||'';el('sourceServings').value=r.sourceServings===0?'':(r.sourceServings||r.servings||2);el('servings').value=r.servings||2;el('url').value=r.url||'';el('ingredients').value=r.ingredients||'';el('steps').value=r.steps||'';pendingImageData=null;if(r.image){el('imagePicker').classList.remove('hidden');el('imagePreview').src=r.image;el('imagePreview').style.display='block';el('imageStatus').textContent='Gespeichertes Rezeptbild. Du kannst es durch einen neuen Videoframe ersetzen.'}el('formTitle').textContent='Rezept bearbeiten';window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
+function updatePortionPreview(){
+ const box=el('portionPreview');
+ if(!box)return;
+ const source=Number(el('sourceServings').value)||0;
+ const desired=Number(el('servings').value)||1;
+ const lines=el('ingredients').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!lines.length){box.textContent='Trage Zutaten ein, um die umgerechneten Mengen hier als Vorschau zu sehen.';return}
+ const recipe={sourceServings:source,servings:desired};
+ box.textContent=source>0?'Zutaten für '+desired+' Portionen (Original: '+source+'):\n'+lines.map(x=>scaleIngredient(x,recipe)).join('\n'):'Die Original-Portionszahl ist unbekannt. Mengen bleiben unverändert, bis du sie einträgst.';
+}
+['sourceServings','servings','ingredients'].forEach(function(id){el(id).addEventListener('input',updatePortionPreview)});
+function resetForm(){el('form').reset();el('rid').value='';el('sourceServings').value=2;el('servings').value=2;el('formTitle').textContent='Rezept hinzufügen';updatePortionPreview();pendingImageData=null;el('imagePicker').classList.add('hidden');el('imagePreview').style.display='none';if(!el('analyze').disabled){sharedVideoFile=null;sharedCaptionText='';el('videoFile').value=''}}
+function edit(r){el('formPanel').classList.remove('hidden');el('rid').value=r.id;el('name').value=r.title;el('category').value=r.category||'';el('sourceServings').value=r.sourceServings===0?'':(r.sourceServings||r.servings||2);el('servings').value=r.servings||2;el('url').value=r.url||'';el('ingredients').value=r.ingredients||'';el('steps').value=r.steps||'';pendingImageData=null;if(r.image){el('imagePicker').classList.remove('hidden');el('imagePreview').src=r.image;el('imagePreview').style.display='block';el('imageStatus').textContent='Gespeichertes Rezeptbild. Du kannst es durch einen neuen Videoframe ersetzen.'}el('formTitle').textContent='Rezept bearbeiten';updatePortionPreview();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 el('form').addEventListener('submit',function(e){e.preventDefault();let id=el('rid').value||String(Date.now());let old=db.recipes.find(function(r){return r.id===id});let r={id:id,title:el('name').value.trim(),category:el('category').value.trim(),sourceServings:Number(el('sourceServings').value)||0,servings:+el('servings').value||2,url:el('url').value,ingredients:el('ingredients').value,steps:el('steps').value,image:pendingImageData||(old&&old.image)||'',fav:old?old.fav:false};if(old)Object.assign(old,r);else db.recipes.unshift(r);resetForm();el('formPanel').classList.add('hidden');save()});
 function openRecipeDetail(r){
  const content=el('recipeDetailContent');
@@ -384,12 +401,19 @@ function openRecipeDetail(r){
   else media+='<p><a class="btn" href="'+esc(r.url)+'" target="_blank" rel="noopener">Originalrezept / Video öffnen ↗</a></p>';
  }
  content.innerHTML='<div class="detail-heading"><div class="eyebrow">DEINE REZEPTBOX</div><h1>'+esc(r.title)+'</h1><p class="muted">'+esc(r.category||'Rezept')+' · '+(r.servings||2)+' Portionen</p></div>'+media+
- '<div class="detail-columns"><section class="panel detail-panel"><h2>Zutaten</h2><p class="muted">Für '+(r.servings||2)+' Portionen</p><ul class="ingredient-list">'+(ingredients.length?ingredients.map(x=>'<li>'+esc(scaleIngredient(x,r))+'</li>').join(''):'<li class="muted">Keine Zutaten hinterlegt.</li>')+'</ul></section>'+
+ '<div class="detail-columns"><section class="panel detail-panel"><div class="detail-portions"><h2>Zutaten</h2><label for="detailServings">Portionen</label><input id="detailServings" type="number" min="1" max="100" step="1" value="'+(r.servings||2)+'"></div><p class="muted">Mengen automatisch angepasst</p><ul class="ingredient-list">'+(ingredients.length?ingredients.map(x=>'<li>'+esc(scaleIngredient(x,r))+'</li>').join(''):'<li class="muted">Keine Zutaten hinterlegt.</li>')+'</ul></section>'+
  '<section class="panel detail-panel"><h2>Zubereitung</h2><ol class="step-list">'+(steps.length?steps.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li class="muted">Keine Zubereitung hinterlegt.</li>')+'</ol></section></div>';
  if(content.querySelector('.instagram-media')){
   if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
   else if(!document.querySelector('script[data-instagram-embed]')){let script=document.createElement('script');script.async=true;script.src='https://www.instagram.com/embed.js';script.dataset.instagramEmbed='true';script.onload=function(){if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process()};document.body.appendChild(script)}
  }
+ const servingsInput=content.querySelector('#detailServings');
+ servingsInput.addEventListener('change',function(){
+  const next=Math.max(1,Math.min(100,Number(this.value)||1));
+  r.servings=next;
+  save();
+  openRecipeDetail(r);
+ });
  showPage('recipeDetail');
  window.scrollTo({top:0,behavior:'instant'});
 }
