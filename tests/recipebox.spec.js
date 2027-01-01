@@ -195,3 +195,16 @@ test('changing desired portions recalculates ingredient quantities in preview an
   await expect(page.locator('#recipeDetail')).toContainText('200 g Gnocchi');
   await expect(page.locator('#recipeDetail')).toContainText('100 ml Sahne');
 });
+
+test('brand emblem and cinematic intro are present and intro only runs once per tab session', async ({ page }) => {
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(page.locator('#recipeboxIntro')).toBeVisible();
+  await expect(page.locator('#recipeboxIntro img')).toHaveAttribute('src', './icon.svg');
+  await page.waitForTimeout(2700);
+  await expect(page.locator('#recipeboxIntro')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#recipeboxIntro')).toHaveCount(0);
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.icons.some(icon => icon.src === './icon.svg')).toBeTruthy();
+});
