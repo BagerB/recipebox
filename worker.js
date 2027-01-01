@@ -185,7 +185,7 @@ Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
   "steps": ["Schritt 1", "Schritt 2"],
   "notes": "Unsicherheiten oder fehlende Angaben"
 }
-Schätze Portionen nur, wenn es plausibel aus Video oder Beschreibung hervorgeht; sonst verwende 2.
+Gib die erkannte Original-Portionszahl an. Wenn keine verlässliche Portionszahl erkennbar ist, verwende 0 statt zu raten.
 Schreibe Zutaten und Schritte auf Deutsch und halte die Anleitung praktisch.
 Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.
 Wenn ein Video vorliegt, bestimme zusätzlich den Zeitstempel in Sekunden für einen klaren Frame, auf dem das fertige Gericht appetitlich und vollständig angerichtet zu sehen ist. Bevorzuge den Moment nach dem Anrichten, nicht Zwischenschritte. Wenn kein passender Moment erkennbar ist, gib 0 zurück.
@@ -287,7 +287,7 @@ Ergänze das JSON-Feld "image_timestamp_seconds" als Zahl.`;
       recipe: {
         title: String(data.title || data.name || data.rezeptname || "Unbenanntes Rezept"),
         category: String(data.category || data.kategorie || ""),
-        servings: Math.max(1, Math.min(30, Number(data.servings || data.portions || data.portionen) || 2)),
+        servings: Math.max(0, Math.min(30, Number(data.servings ?? data.portions ?? data.portionen) || 0)),
         imageTimestampSeconds: Math.max(0, Number(data.image_timestamp_seconds || data.imageTimestampSeconds) || 0),
         ingredients: ingredients.join("\n"),
         steps: steps.map((x, i) => (i + 1) + ". " + x).join("\n"),
