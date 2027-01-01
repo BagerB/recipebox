@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RecipeBox service worker test client</title></head>
+<body>
+<script>
+navigator.serviceWorker.register('/sw.js').catch(error => {
+  document.body.textContent = 'Service worker registration failed: ' + error.message;
+});
+</script>
+</body>
+</html>
