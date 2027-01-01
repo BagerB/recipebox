@@ -74,9 +74,19 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
   await page.locator('#ingredients').fill('250 g Reis\n1 Dose Bohnen');
   await page.locator('#steps').fill('Kochen.');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
+
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Zweites Meal Prep');
+  await page.locator('#sourceServings').fill('4');
+  await page.locator('#servings').fill('2');
+  await page.locator('#ingredients').fill('300 g Reis');
+  await page.locator('#steps').fill('Aufwärmen.');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+
   await page.locator('[data-page="week"]').click();
-  await page.locator('#weekChoices input[type="checkbox"]').first().check();
-  await expect(page.locator('#shopping')).toContainText('500 g Reis');
+  await page.locator('#weekChoices input[type="checkbox"]').nth(0).check();
+  await page.locator('#weekChoices input[type="checkbox"]').nth(1).check();
+  await expect(page.locator('#shopping')).toContainText('650 g Reis');
   await expect(page.locator('#shopping')).toContainText('Bohnen');
 });
 
