@@ -167,11 +167,6 @@ async function getInstagramMetadata(permalink) {
       result.oembedAvailable = true;
       result.embedAvailable = typeof data.html === "string" && data.html.length > 0;
       result.oembedType = String(data.type || "");
-      const embeddedText = decodeHtml(String(data.html || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-      if (embeddedText.length > 25) {
-        result.caption = embeddedText;
-        result.captionSource = "oEmbed HTML";
-      }
     } catch {}
   }
 
