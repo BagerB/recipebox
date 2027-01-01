@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f0e7",
-  "theme_color": "#214a36",
+  "background_color": "#f5f1e7",
+  "theme_color": "#183b2b",
   "description": "Deine lokale Rezeptsammlung und Meal-Prep-Planung.",
   "prefer_related_applications": false,
   "icons": [
