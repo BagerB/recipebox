@@ -208,6 +208,7 @@ Ergänze das JSON-Feld "image_timestamp_seconds" als Zahl.`;
         },
         body: JSON.stringify({
           model: MODEL,
+          store: false,
           input: [
             ...(uploadedFile ? [{ type: "video", uri: uploadedFile.uri, mime_type: uploadedFile.mimeType }] : instagramTextOnly ? [] : [{ type: "video", uri: video.toString(), processing: "static" }]),
             ...(!uploadedFile ? [{ type: "text", text: description
