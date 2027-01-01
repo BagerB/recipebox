@@ -6,11 +6,7 @@ test('service worker receives a shared video file and stores it locally', async 
   const page = await context.newPage();
   try {
     await page.goto(baseURL + '/');
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-    });
-    await page.reload();
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
 
     const result = await page.evaluate(async () => {
       const form = new FormData();
