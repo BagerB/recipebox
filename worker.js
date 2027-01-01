@@ -120,15 +120,15 @@ function decodeHtml(value) {
     .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">").replace(/&nbsp;/gi, " ")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 
 function readMeta(html, wanted) {
-  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const tag of tags) {
     const attrs = {};
-    for (const match of tag.matchAll(/([\\w:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/g)) {
+    for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
       attrs[match[1].toLowerCase()] = decodeHtml(match[2] ?? match[3] ?? match[4] ?? "");
     }
     const key = String(attrs.property || attrs.name || "").toLowerCase();
@@ -166,7 +166,7 @@ async function getInstagramMetadata(permalink) {
       result.oembedAvailable = true;
       result.embedAvailable = typeof data.html === "string" && data.html.length > 0;
       result.oembedType = String(data.type || "");
-      const embeddedText = decodeHtml(String(data.html || "").replace(/<[^>]*>/g, " ")).replace(/\\s+/g, " ").trim();
+      const embeddedText = decodeHtml(String(data.html || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
       if (embeddedText.length > 25) {
         result.caption = embeddedText;
         result.captionSource = "oEmbed HTML";
@@ -178,7 +178,7 @@ async function getInstagramMetadata(permalink) {
     try {
       const html = (await pageResult.value.text()).slice(0, 3_000_000);
       result.title = readMeta(html, ["og:title", "twitter:title"]) ||
-        decodeHtml((html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1] || "").trim();
+        decodeHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "").trim();
       result.imageUrl = readMeta(html, ["og:image", "twitter:image"]);
       const pageCaption = readMeta(html, ["og:description", "description", "twitter:description"]);
       if (pageCaption.length > result.caption.length) {
@@ -188,8 +188,8 @@ async function getInstagramMetadata(permalink) {
     } catch {}
   }
 
-  result.caption = decodeHtml(result.caption).replace(/\\s+/g, " ").trim().slice(0, 12000);
-  result.title = decodeHtml(result.title).replace(/\\s+/g, " ").trim().slice(0, 500);
+  result.caption = decodeHtml(result.caption).replace(/\s+/g, " ").trim().slice(0, 12000);
+  result.title = decodeHtml(result.title).replace(/\s+/g, " ").trim().slice(0, 500);
   return result;
 }
 
