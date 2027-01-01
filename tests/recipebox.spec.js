@@ -161,7 +161,7 @@ test('recipe detail opens inside the app with styling and a working back button'
   await page.locator('#name').fill('Cremige Test-Gnocchi');
   await page.locator('#sourceServings').fill('2');
   await page.locator('#servings').fill('2');
-  await page.locator('#ingredients').fill('400 g Gnocchi\\n200 ml Sahne');
+  await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Gnocchi kochen.\\nMit Sahne vermengen.');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-open]').click();
@@ -181,7 +181,7 @@ test('changing desired portions recalculates ingredient quantities in preview an
   await page.locator('#name').fill('Portions-Test');
   await page.locator('#sourceServings').fill('2');
   await page.locator('#servings').fill('2');
-  await page.locator('#ingredients').fill('400 g Gnocchi\\n200 ml Sahne');
+  await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Kochen.');
   await expect(page.locator('#portionPreview')).toContainText('400 g Gnocchi');
   await page.locator('#servings').fill('4');
