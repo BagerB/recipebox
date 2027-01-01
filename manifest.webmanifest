@@ -35,7 +35,11 @@
         {
           "name": "media",
           "accept": [
-            "video/*"
+            "video/*",
+            ".mp4",
+            ".mov",
+            ".m4v",
+            ".webm"
           ]
         }
       ]
