@@ -330,7 +330,9 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':
 function setTheme(t){theme=t;localStorage.setItem('rb-theme',t);document.body.classList.toggle('dark',t==='dark')}
 setTheme(theme);
 function scaleIngredient(line, recipe){
- const original=Math.max(1,Number(recipe.sourceServings||recipe.servings||2));
+ const source=recipe.sourceServings;
+ const original=source===0?0:Math.max(1,Number(source||recipe.servings||2));
+ if(!original)return line;
  const desired=Math.max(1,Number(recipe.servings||original));
  const ratio=desired/original;
  const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl)?(\s+)(.+)$/i);
