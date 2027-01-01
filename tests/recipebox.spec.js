@@ -174,3 +174,24 @@ test('recipe detail opens inside the app with styling and a working back button'
   await expect(page.locator('#recipes')).toBeVisible();
   await expect(page.locator('#cards')).toContainText('Cremige Test-Gnocchi');
 });
+
+test('changing desired portions recalculates ingredient quantities in preview and recipe detail', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Portions-Test');
+  await page.locator('#sourceServings').fill('2');
+  await page.locator('#servings').fill('2');
+  await page.locator('#ingredients').fill('400 g Gnocchi\\n200 ml Sahne');
+  await page.locator('#steps').fill('Kochen.');
+  await expect(page.locator('#portionPreview')).toContainText('400 g Gnocchi');
+  await page.locator('#servings').fill('4');
+  await expect(page.locator('#portionPreview')).toContainText('800 g Gnocchi');
+  await expect(page.locator('#portionPreview')).toContainText('400 ml Sahne');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+  await page.locator('#cards [data-open]').click();
+  await expect(page.locator('#recipeDetail')).toContainText('800 g Gnocchi');
+  await page.locator('#detailServings').fill('1');
+  await page.locator('#detailServings').press('Enter');
+  await expect(page.locator('#recipeDetail')).toContainText('200 g Gnocchi');
+  await expect(page.locator('#recipeDetail')).toContainText('100 ml Sahne');
+});
