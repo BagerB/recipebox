@@ -1,4 +1,4 @@
-const CACHE = 'recipebox-shell-v5';
+const CACHE = 'recipebox-shell-v6';
 const SHARE_DB = 'recipebox-share';
 
 function saveSharedItem(item) {
