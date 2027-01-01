@@ -56,7 +56,7 @@ test('service worker receives a shared video file and stores it locally', async 
   }
 });
 
-test('deployed AI worker answers CORS preflight and validates input without calling Gemini', async ({ request, testInfo }) => {
+test('deployed AI worker answers CORS preflight and validates input without calling Gemini', async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'One live smoke check is sufficient.');
   const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
   const origin = 'https://bagerb.github.io';
