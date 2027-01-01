@@ -79,18 +79,18 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
 });
 
 test('AI import handles a successful mocked response without calling paid services', async ({ page }) => {
-  // Mock fetch in-page so the test is independent of browser-specific CORS/preflight behavior.
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (input, init) => {
-      if (String(input).startsWith('https://recipebox-ai.bager-bin.workers.dev/')) {
+      if (typeof input === 'string' && input.startsWith('https://recipebox-ai.bager-bin.workers.dev/')) {
         return new Response(JSON.stringify({
-          recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\n1 EL Öl', steps: 'Schneiden.\nBraten.', notes: '' }
+          recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\n1 EL Öl', steps: 'Schneiden.\nBraten.', notes: '', imageTimestampSeconds: 0 }
         }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       return realFetch(input, init);
     };
   });
+  await page.reload();
   await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
   await page.locator('#analyze').click();
   await expect(page.locator('#name')).toHaveValue('Mock-Rezept');
