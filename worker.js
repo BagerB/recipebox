@@ -187,7 +187,9 @@ Antworte ausschließlich mit gültigem JSON und genau diesen Feldern:
 }
 Schätze Portionen nur, wenn es plausibel aus Video oder Beschreibung hervorgeht; sonst verwende 2.
 Schreibe Zutaten und Schritte auf Deutsch und halte die Anleitung praktisch.
-Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.`;
+Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kein Rezept erkannt" und erkläre den Grund in notes.
+Wenn ein Video vorliegt, bestimme zusätzlich den Zeitstempel in Sekunden für einen klaren Frame, auf dem das fertige Gericht appetitlich und vollständig angerichtet zu sehen ist. Bevorzuge den Moment nach dem Anrichten, nicht Zwischenschritte. Wenn kein passender Moment erkennbar ist, gib 0 zurück.
+Ergänze das JSON-Feld "image_timestamp_seconds" als Zahl.`;
 
     let ai;
     try {
@@ -222,11 +224,12 @@ Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kei
                 title: { type: "string" },
                 category: { type: "string" },
                 servings: { type: "integer" },
+                image_timestamp_seconds: { type: "number" },
                 ingredients: { type: "array", items: { type: "string" } },
                 steps: { type: "array", items: { type: "string" } },
                 notes: { type: "string" }
               },
-              required: ["title", "category", "servings", "ingredients", "steps", "notes"]
+              required: ["title", "category", "servings", "ingredients", "steps", "notes", "image_timestamp_seconds"]
             }
           }
         })
@@ -285,6 +288,7 @@ Wenn das bereitgestellte Material kein Kochrezept enthält, setze title auf "Kei
         title: String(data.title || data.name || data.rezeptname || "Unbenanntes Rezept"),
         category: String(data.category || data.kategorie || ""),
         servings: Math.max(1, Math.min(30, Number(data.servings || data.portions || data.portionen) || 2)),
+        imageTimestampSeconds: Math.max(0, Number(data.image_timestamp_seconds || data.imageTimestampSeconds) || 0),
         ingredients: ingredients.join("\n"),
         steps: steps.map((x, i) => (i + 1) + ". " + x).join("\n"),
         notes: String(data.notes || data.hinweise || ""),
