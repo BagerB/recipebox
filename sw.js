@@ -1,4 +1,4 @@
-const CACHE = 'recipebox-shell-v4';
+const CACHE = 'recipebox-shell-v5';
 const SHARE_DB = 'recipebox-share';
 
 function saveSharedItem(item) {
@@ -19,7 +19,7 @@ function saveSharedItem(item) {
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(['./', './index.html', './manifest.webmanifest']))
+      .then(cache => cache.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.svg']))
       .then(() => self.skipWaiting())
   );
 });
