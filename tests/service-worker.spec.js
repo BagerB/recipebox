@@ -5,7 +5,9 @@ test('service worker receives a shared video file and stores it locally', async 
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   const page = await context.newPage();
   try {
-    await page.goto(baseURL + '/');
+    await page.goto(baseURL + '/tests/sw-client.html');
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
 
     const result = await page.evaluate(async () => {
@@ -45,13 +47,17 @@ test('service worker receives a shared video file and stores it locally', async 
     expect(result.fileName).toBe('shared-video.mp4');
     expect(result.fileType).toBe('video/mp4');
     expect(result.fileSize).toBe(4);
+
+    await page.goto(baseURL + '/?shared=1');
+    await expect(page.locator('#analysisStatus')).toContainText('Geteiltes Video wurde übernommen');
+    await expect(page.locator('#socialUrl')).toHaveValue('https://www.instagram.com/reel/example/');
   } finally {
     await context.close();
   }
 });
 
-test('deployed AI worker answers CORS preflight and validates input without calling Gemini', async ({ request, browserName }) => {
-  test.skip(browserName !== 'chromium', 'One live smoke check is sufficient.');
+test('deployed AI worker answers CORS preflight and validates input without calling Gemini', async ({ request, testInfo }) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'One live smoke check is sufficient.');
   const endpoint = 'https://recipebox-ai.bager-bin.workers.dev/';
   const origin = 'https://bagerb.github.io';
 
