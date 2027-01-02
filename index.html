@@ -346,6 +346,48 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 .portion-control input#servings{width:76px;min-width:76px;margin:0;padding:9px 8px;text-align:center;font-weight:750;font-variant-numeric:tabular-nums}
 .portion-control>span:last-child{font-size:13px;color:var(--muted);font-weight:600}
 @media(max-width:520px){.recipe-meta{grid-template-columns:minmax(0,1fr);gap:6px}.portion-fields{padding-bottom:10px}.portion-control{justify-content:flex-start}}
+
+/* Einheitliches Raster: gleiche Abstände, Höhen und Spalten */
+.actions{align-items:stretch;gap:8px}
+.actions>.btn,.actions>button,.actions>label{
+ min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+ text-align:center;line-height:1.25;min-width:0
+}
+.card .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.card .actions>.btn,.card .actions>button{width:100%;min-height:42px;padding:9px 7px;white-space:normal;overflow-wrap:anywhere}
+.card .actions button:first-child{margin:0}
+.recipe-meta{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px}
+.recipe-meta .category-field,.recipe-meta .portion-fields{min-width:0;width:100%;height:100%}
+.recipe-meta .category-field{display:flex;flex-direction:column;justify-content:flex-end}
+.recipe-meta .category-field select{width:100%;min-height:48px;margin:5px 0 0}
+.portion-fields{display:flex;flex-direction:column;justify-content:center}
+.portion-control{min-height:48px;gap:clamp(6px,1vw,10px)}
+.recipe-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.recipe-editors>.editor-panel{min-width:0;height:100%;display:flex;flex-direction:column}
+.recipe-textarea{width:100%;min-width:0;min-height:210px;flex:1;resize:vertical}
+.card{display:flex;flex-direction:column;min-width:0}
+.card .actions{margin-top:auto;padding-top:14px}
+.card h3{min-height:2.5em}
+.quick-row{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.quick-row>div{height:100%;min-width:0}
+#shopping .list,#weekChoices .list{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:12px;min-height:48px}
+#shopping .list input,#weekChoices .list input{margin:0;justify-self:center}
+#shopping .list span,#weekChoices .list span{min-width:0;overflow-wrap:anywhere}
+.bottom button{min-height:48px}
+@media(max-width:700px){
+ .recipe-meta{grid-template-columns:minmax(0,1fr);gap:8px}
+ .recipe-editors{grid-template-columns:minmax(0,1fr);gap:8px}
+ .recipe-textarea{min-height:180px}
+ .card .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .card .actions>.btn,.card .actions>button{font-size:12px;padding:8px 4px}
+}
+@media(max-width:390px){
+ .quick-row{grid-template-columns:minmax(0,1fr)}
+ .quick-row>div{min-height:48px;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center}
+ .card .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card .actions>[data-del]{grid-column:1/-1}
+}
+
 </style>
 </head>
 <body>
