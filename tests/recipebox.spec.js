@@ -67,6 +67,49 @@ test('settings tab offers default portions and keeps them for new recipes', asyn
   await expect(page.locator('#sourceServingsDisplay')).toHaveText('4');
 });
 
+
+test('language setting switches the interface between German and English', async ({ page }) => {
+  await page.locator('[data-page="settings"]').click();
+  await page.locator('#appLanguage').selectOption('en');
+  await expect(page.locator('h1')).toHaveText('Settings');
+  await expect(page.locator('[data-page="recipes"] span')).toHaveText('Recipes');
+  await page.locator('#appLanguage').selectOption('de');
+  await expect(page.locator('h1')).toHaveText('Einstellungen');
+});
+
+test('US and metric units convert recipe amounts and keep automatic portion scaling', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Unit conversion');
+  await page.locator('#sourceServings').fill('2');
+  await page.locator('#servings').fill('4');
+  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g flour\\n2 eggs\\n250 ml milk'; });
+  await page.locator('#servings').dispatchEvent('input');
+  await page.locator('[data-page="settings"]').click();
+  await page.locator('#unitSystem').selectOption('us');
+  await page.locator('[data-page="recipes"]').click();
+  await expect(page.locator('#ingredients')).toHaveValue(/14[.,]11 oz flour/);
+  await expect(page.locator('#ingredients')).toHaveValue(/4 eggs/);
+  await expect(page.locator('#ingredients')).toHaveValue(/2[.,]11 cups milk/);
+  await page.locator('[data-page="settings"]').click();
+  await page.locator('#unitSystem').selectOption('metric');
+  await page.locator('[data-page="recipes"]').click();
+  await expect(page.locator('#ingredients')).toHaveValue(/400 g flour/);
+  await expect(page.locator('#ingredients')).toHaveValue(/4 eggs/);
+  await expect(page.locator('#ingredients')).toHaveValue(/500 ml milk/);
+});
+
+test('settings remain responsive on narrow phone and desktop widths', async ({ page }) => {
+  await page.locator('[data-page="settings"]').click();
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth }));
+    expect(dimensions.document, 'settings overflow at '+width+'px').toBeLessThanOrEqual(dimensions.viewport + 1);
+    const selects = await page.locator('#appLanguage, #unitSystem, #defaultServings').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().width));
+    expect(selects.every(w => w > 0 && w <= width)).toBeTruthy();
+  }
+});
+
 test('theme switch changes between light and dark', async ({ page }) => {
   await page.locator('#theme').click();
   await expect(page.locator('body')).toHaveClass(/dark/);
