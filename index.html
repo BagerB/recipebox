@@ -406,6 +406,10 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 @media(max-width:370px){.ai-panel .actions,.settings-actions{grid-template-columns:1fr}.ai-panel .actions>*{min-height:44px}}
 
 /* Button proportions: compact defaults, deliberate full-width actions only */
+.ai-panel .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.ai-panel .actions>*{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:46px;max-width:100%;box-sizing:border-box;text-align:center}
+@media(max-width:370px){.ai-panel .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 button,.btn{box-sizing:border-box;min-height:42px;max-width:100%;line-height:1.25}
 .btn{width:auto;padding:10px 16px;white-space:normal}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -553,7 +557,7 @@ function applyLanguage(){
 
 function numberText(n){return (Math.round(n*100)/100).toLocaleString(getLanguage()==='en'?'en-US':'de-DE',{maximumFractionDigits:2})}
 function scaleIngredient(line, recipe){
- const original=Math.max(1,Number(recipe.sourceServings)||Number(recipe.servings)||2);
+ const original=Math.max(1,Number(recipe.sourceServings)>0?Number(recipe.sourceServings):2);
  const desired=Math.max(1,Number(recipe.servings||original));
  const ratio=desired/original;
  const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl|oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)?(\s+)(.+)$/i);
