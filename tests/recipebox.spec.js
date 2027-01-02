@@ -227,3 +227,22 @@ test('brand emblem and cinematic intro are present and intro only runs once per 
   const manifest = await (await page.request.get('/manifest.webmanifest')).json();
   expect(manifest.icons.some(icon => icon.src === './icon.svg')).toBeTruthy();
 });
+
+
+test('recipes without an extracted original portion count still scale automatically from the two-portion baseline', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('recipebox-local-v1', JSON.stringify({
+      recipes: [{ id: 'legacy-no-portions', title: 'Rezept ohne erkannte Portionen', servings: 2, ingredients: '200 g Nudeln\\n100 ml Sahne', steps: 'Kochen.' }],
+      week: [],
+      checked: []
+    }));
+  });
+  await page.reload();
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#cards [data-open]').click();
+  await expect(page.locator('#recipeDetail')).toContainText('200 g Nudeln');
+  await page.locator('#detailServings').fill('4');
+  await page.locator('#detailServings').dispatchEvent('change');
+  await expect(page.locator('#recipeDetail')).toContainText('400 g Nudeln');
+  await expect(page.locator('#recipeDetail')).toContainText('200 ml Sahne');
+});
