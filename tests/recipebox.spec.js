@@ -71,10 +71,10 @@ test('settings tab offers default portions and keeps them for new recipes', asyn
 test('language setting switches the interface between German and English', async ({ page }) => {
   await page.locator('[data-page="settings"]').click();
   await page.locator('#appLanguage').selectOption('en');
-  await expect(page.locator('h1')).toHaveText('Settings');
+  await expect(page.locator('#settings h1')).toHaveText('Settings');
   await expect(page.locator('[data-page="recipes"] span')).toHaveText('Recipes');
   await page.locator('#appLanguage').selectOption('de');
-  await expect(page.locator('h1')).toHaveText('Einstellungen');
+  await expect(page.locator('#settings h1')).toHaveText('Einstellungen');
 });
 
 test('US and metric units convert recipe amounts and keep automatic portion scaling', async ({ page }) => {
@@ -83,7 +83,7 @@ test('US and metric units convert recipe amounts and keep automatic portion scal
   await page.locator('#name').fill('Unit conversion');
   await page.locator('#sourceServings').fill('2');
   await page.locator('#servings').fill('4');
-  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g flour\\n2 eggs\\n250 ml milk'; });
+  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g flour\n2 eggs\n250 ml milk'; });
   await page.locator('#servings').dispatchEvent('input');
   await page.locator('#form').evaluate(el => el.requestSubmit());
   await page.locator('[data-page="settings"]').click();
@@ -189,13 +189,13 @@ test('edited converted ingredients remain editable and are saved as the new reci
   await page.locator('#name').fill('Editierbare Mengen');
   await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('4');
-  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g Nudeln\\n100 g Tomaten'; });
+  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g Nudeln\n100 g Tomaten'; });
   await page.locator('#servings').dispatchEvent('input');
   await expect(page.locator('#ingredients')).toHaveValue(/400 g Nudeln/);
-  await page.locator('#ingredients').fill('450 g Nudeln\\n200 g Tomaten');
+  await page.locator('#ingredients').fill('450 g Nudeln\n200 g Tomaten');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-edit]').click();
-  await expect(page.locator('#ingredients')).toHaveValue('450 g Nudeln\\n200 g Tomaten');
+  await expect(page.locator('#ingredients')).toHaveValue('450 g Nudeln\n200 g Tomaten');
 });
 test('weekly plan and shopping list render selected recipes', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
@@ -247,7 +247,7 @@ test('AI import handles a successful mocked response without calling paid servic
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({
-      recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\\n1 EL Öl', steps: 'Schneiden.\\nBraten.', notes: '', imageTimestampSeconds: 0 }
+      recipe: { title: 'Mock-Rezept', category: 'Test', servings: 2, ingredients: '2 Tomaten\n1 EL Öl', steps: 'Schneiden.\nBraten.', notes: '', imageTimestampSeconds: 0 }
     })
   }));
   await page.locator('#socialUrl').fill('https://www.youtube.com/shorts/abcdefghijk');
@@ -283,7 +283,7 @@ test('recipe detail opens inside the app with styling and a working back button'
   await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
-  await page.locator('#steps').fill('Gnocchi kochen.\\nMit Sahne vermengen.');
+  await page.locator('#steps').fill('Gnocchi kochen.\nMit Sahne vermengen.');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-open]').click();
   await expect(page.locator('#recipeDetail')).toBeVisible();
@@ -334,7 +334,7 @@ test('brand emblem and cinematic intro are present and intro only runs once per 
 test('recipes without an extracted original portion count still scale automatically from the two-portion baseline', async ({ page }) => {
   await page.evaluate(() => {
     localStorage.setItem('recipebox-local-v1', JSON.stringify({
-      recipes: [{ id: 'legacy-no-portions', title: 'Rezept ohne erkannte Portionen', servings: 2, ingredients: '200 g Nudeln\\n100 ml Sahne', steps: 'Kochen.' }],
+      recipes: [{ id: 'legacy-no-portions', title: 'Rezept ohne erkannte Portionen', servings: 2, ingredients: '200 g Nudeln\n100 ml Sahne', steps: 'Kochen.' }],
       week: [],
       checked: []
     }));
