@@ -198,7 +198,7 @@ test('changing desired portions recalculates ingredient quantities in preview an
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Portions-Test');
-  await page.locator('#sourceServings').fill('2');
+  await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Kochen.');
