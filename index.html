@@ -434,16 +434,14 @@ window.addEventListener('unhandledrejection',function(event){
   if(box) box.textContent='Safari-Fehler: '+(event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unbekannter Fehler'));
 });
 const KEY='recipebox-local-v1';const AI_ENDPOINT='https://recipebox-ai.bager-bin.workers.dev/';let db=read();let filter='all';let theme=localStorage.getItem('rb-theme')||'light';
-function read(){try{return JSON.parse(localStorage.getItem(KEY))||{recipes:[],week:[],checked:[]}}catch(e){return{recipes:[],week:[],checked:[]}}}
+function read(){try{const state=JSON.parse(localStorage.getItem(KEY))||{recipes:[],week:[],checked:[]};state.recipes=(state.recipes||[]).map(function(r){const desired=Math.max(1,Number(r.servings)||2);const original=Math.max(1,Number(r.sourceServings)||desired);return Object.assign({},r,{sourceServings:original,servings:desired})});state.week=state.week||[];state.checked=state.checked||[];return state}catch(e){return{recipes:[],week:[],checked:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function el(id){return document.getElementById(id)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function setTheme(t){theme=t;localStorage.setItem('rb-theme',t);document.body.classList.toggle('dark',t==='dark')}
 setTheme(theme);
 function scaleIngredient(line, recipe){
- const source=recipe.sourceServings;
- const original=source===0?0:Math.max(1,Number(source||recipe.servings||2));
- if(!original)return line;
+ const original=Math.max(1,Number(recipe.sourceServings)||Number(recipe.servings)||2);
  const desired=Math.max(1,Number(recipe.servings||original));
  const ratio=desired/original;
  const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl)?(\s+)(.+)$/i);
@@ -579,7 +577,7 @@ let response=await fetch(AI_ENDPOINT,options);
 let data=await response.json();if(!response.ok)throw new Error(data.error||'Die Analyse ist fehlgeschlagen.');
 let r=data.recipe;if(!r||!r.title||!(Array.isArray(r.ingredients)||typeof r.ingredients==='string')||!(Array.isArray(r.steps)||typeof r.steps==='string'))throw new Error('Die KI hat kein vollständiges Rezept geliefert.');
 resetForm();el('name').value=r.title;el('category').value=r.category||'';el('servings').value=r.servings||2;el('url').value=r.url||link;el('baseIngredients').value=r.ingredients.join? r.ingredients.join('\\n'):r.ingredients;el('steps').value=r.steps.join? r.steps.join('\\n'):r.steps;
-el('sourceServings').value=Number(r.servings)>0?Number(r.servings):'';el('servings').value=Number(r.servings)>0?Number(r.servings):2;renderAdjustedIngredients();
+el('sourceServings').value=Number(r.servings)>0?Number(r.servings):2;el('servings').value=Number(r.servings)>0?Number(r.servings):2;renderAdjustedIngredients();
 if(file){const suggested=Number(r.imageTimestampSeconds)||0;if(suggested>0){el('imagePicker').classList.remove('hidden');el('imageStatus').textContent='Die KI hat einen passenden Bildmoment vorgeschlagen. Vorschau wird erstellt.';await captureRecipeFrame(suggested);}else{pendingImageData=null;el('imagePicker').classList.add('hidden');el('imagePreview').style.display='none';el('imageStatus').textContent='Die KI hat keinen eindeutigen Bildmoment mit fertig angerichtetem Gericht erkannt. Das Rezept kann ohne Bild gespeichert werden.';}}else{pendingImageData=null;el('imagePicker').classList.add('hidden');}
 sharedVideoFile=null;sharedCaptionText='';el('videoFile').value='';el('captionText').value='';el('formTitle').textContent='KI-Rezept prüfen & speichern';showPage('recipes');el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
 el('analysisStatus').textContent='Rezeptentwurf erstellt. '+(r.notes?'Hinweis der KI: '+r.notes+' ':'')+'Bitte prüfe Mengen und Schritte und speichere das Rezept.';
