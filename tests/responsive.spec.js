@@ -56,7 +56,7 @@ test('a recipe can be created and shown in the collection', async ({ page }) => 
   await expect(page.locator('#formPanel')).toBeVisible();
   await expect(page.locator('#steps')).toBeVisible();
   await page.locator('#name').fill('Playwright Testgericht');
-  await page.locator('#category').fill('Test');
+  await page.locator('#category').selectOption({ label: 'Hauptgericht' });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('200 g Nudeln\n1 EL Öl');
   await page.locator('#steps').fill('Nudeln kochen.\nMit Öl vermengen.');
