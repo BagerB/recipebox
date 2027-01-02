@@ -75,8 +75,26 @@ test('recipe form uses a category dropdown and keeps the source link hidden', as
   await expect(page.locator('#sourceServings')).toBeHidden();
   await expect(page.locator('#sourceServingsDisplay')).toHaveText('2');
   await expect(page.locator('#servings')).toHaveValue('2');
+  await expect(page.locator('#ingredients')).toBeVisible();
+  await expect(page.locator('#baseIngredients')).toBeHidden();
+  await expect(page.locator('#ingredientsHeading')).toContainText('Zutaten für 2 Portionen');
+  await expect(page.locator('.steps-editor')).toContainText('Zubereitung');
 });
 
+test('edited converted ingredients remain editable and are saved as the new recipe quantities', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Editierbare Mengen');
+  await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#servings').fill('4');
+  await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g Nudeln\\n100 g Tomaten'; });
+  await page.locator('#servings').dispatchEvent('input');
+  await expect(page.locator('#ingredients')).toContainText('400 g Nudeln');
+  await page.locator('#ingredients').fill('450 g Nudeln\\n200 g Tomaten');
+  await page.getByRole('button', { name: 'Rezept speichern' }).click();
+  await page.locator('#cards [data-edit]').click();
+  await expect(page.locator('#ingredients')).toHaveValue('450 g Nudeln\\n200 g Tomaten');
+});
 test('weekly plan and shopping list render selected recipes', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
@@ -184,10 +202,10 @@ test('changing desired portions recalculates ingredient quantities in preview an
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Kochen.');
-  await expect(page.locator('#portionPreview')).toContainText('400 g Gnocchi');
+  await expect(page.locator('#ingredients')).toContainText('400 g Gnocchi');
   await page.locator('#servings').fill('4');
-  await expect(page.locator('#portionPreview')).toContainText('800 g Gnocchi');
-  await expect(page.locator('#portionPreview')).toContainText('400 ml Sahne');
+  await expect(page.locator('#ingredients')).toContainText('800 g Gnocchi');
+  await expect(page.locator('#ingredients')).toContainText('400 ml Sahne');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-open]').click();
   await expect(page.locator('#recipeDetail')).toContainText('800 g Gnocchi');
