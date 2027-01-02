@@ -49,7 +49,7 @@ test('create, search, favourite and delete a recipe', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Test-Gnocchi');
-  await page.locator('#category').fill('Pasta');
+  await page.locator('#category').selectOption({ label: 'Hauptgericht' });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 g Tomaten');
   await page.locator('#steps').fill('Alles kochen.\nServieren.');
@@ -63,6 +63,16 @@ test('create, search, favourite and delete a recipe', async ({ page }) => {
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#cards [data-del]').click();
   await expect(page.locator('#cards')).not.toContainText('Test-Gnocchi');
+});
+
+test('recipe form uses a category dropdown and keeps the source link hidden', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await expect(page.locator('#category')).toHaveJSProperty('tagName', 'SELECT');
+  await expect(page.locator('#category option')).toContainText(['Hauptgericht', 'Beilage', 'Dessert']);
+  await expect(page.locator('#url')).toBeHidden();
+  await expect(page.locator('.portion-fields')).toContainText('Original');
+  await expect(page.locator('.portion-fields')).toContainText('Gewünscht');
 });
 
 test('weekly plan and shopping list render selected recipes', async ({ page }) => {
