@@ -63,3 +63,26 @@ test('a recipe can be created and shown in the collection', async ({ page }) => 
   await page.locator('#form button[type="submit"]').click();
   await expect(page.locator('#cards')).toContainText('Playwright Testgericht');
 });
+
+
+test('recipe action buttons keep equal column widths and heights across screen sizes', async ({ page }) => {
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await page.locator('#name').fill('Raster-Test');
+  await page.locator('#category').selectOption({ label: 'Hauptgericht' });
+  await page.locator('#ingredients').fill('200 g Nudeln');
+  await page.locator('#steps').fill('Kochen.');
+  await page.locator('#form button[type="submit"]').click();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.locator('#cards .actions button').evaluateAll(buttons =>
+      buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      })
+    );
+    expect(dimensions).toHaveLength(3);
+    expect(Math.max(...dimensions.map(x => x.width)) - Math.min(...dimensions.map(x => x.width))).toBeLessThanOrEqual(1);
+    expect(Math.max(...dimensions.map(x => x.height)) - Math.min(...dimensions.map(x => x.height))).toBeLessThanOrEqual(1);
+  }
+});
