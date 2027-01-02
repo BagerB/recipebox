@@ -463,19 +463,38 @@ function el(id){return document.getElementById(id)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function setTheme(t){theme=t;localStorage.setItem('rb-theme',t);document.body.classList.toggle('dark',t==='dark')}
 setTheme(theme);
+function numberText(n){return (Math.round(n*100)/100).toLocaleString(getLanguage()==='en'?'en-US':'de-DE',{maximumFractionDigits:2})}
 function scaleIngredient(line, recipe){
  const original=Math.max(1,Number(recipe.sourceServings)||Number(recipe.servings)||2);
  const desired=Math.max(1,Number(recipe.servings||original));
  const ratio=desired/original;
- const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl)?(\s+)(.+)$/i);
+ const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl|oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)(\s+)(.+)$/i);
  if(!m||Math.abs(ratio-1)<0.0001)return line;
- const n=Number(m[1].replace(',','.'))*ratio;
- return (Math.round(n*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2})+m[2]+(m[3]||'')+m[4]+m[5];
+ return numberText(Number(m[1].replace(',','.'))*ratio)+m[2]+m[3]+m[4]+m[5];
+}
+function toDisplayUnit(line){
+ const system=localStorage.getItem('rb-units')||'metric';
+ const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl|oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)(\s+)(.+)$/i);
+ if(!m)return line;
+ let n=Number(m[1].replace(',','.')),u=m[3].toLowerCase().replace(/\s/g,'');
+ if(system==='us'){
+  if(u==='g'){n/=28.349523125;u='oz'}else if(u==='kg'){n*=2.20462262;u='lb'}else if(u==='ml'){n/=236.5882365;u='cup'}else if(u==='l'){n*=4.22675284;u='cups'}else if(u==='stk'||u==='stk.'){u='pieces'}else if(u==='el'){u='tbsp'}else if(u==='tl'){u='tsp'}
+ }else{
+  if(u==='oz'){n*=28.349523125;u='g'}else if(u==='lb'){n*=0.45359237;u='kg'}else if(u==='floz'){n*=29.5735296;u='ml'}else if(u==='cup'||u==='cups'){n*=236.5882365;u='ml'}else if(u==='tbsp'){u='EL'}else if(u==='tsp'){u='TL'}else if(u==='piece'||u==='pieces'){u='Stk.'}
+ }
+ return numberText(n)+m[2]+u+m[4]+m[5];
+}
+function fromDisplayUnit(line){
+ const m=line.match(/^([\d.,]+)(\s*)(oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)(\s+)(.+)$/i);
+ if(!m)return line;
+ let n=Number(m[1].replace(',','.')),u=m[3].toLowerCase().replace(/\s/g,'');
+ if(u==='oz'){n*=28.349523125;u='g'}else if(u==='lb'){n*=0.45359237;u='kg'}else if(u==='floz'){n*=29.5735296;u='ml'}else if(u==='cup'||u==='cups'){n*=236.5882365;u='ml'}else if(u==='tbsp'){u='EL'}else if(u==='tsp'){u='TL'}else if(u==='piece'||u==='pieces'){u='Stk.'}
+ return numberText(n)+m[2]+u+m[4]+m[5];
 }
 function render(){let q=el('search').value.toLowerCase();let arr=db.recipes.filter(r=>(filter==='all'||r.fav)&&[r.title,r.category,r.ingredients].join(' ').toLowerCase().includes(q));
 el('cards').innerHTML=arr.length?arr.map(function(r){return '<article class="card">'+(r.image?'<img src="'+esc(r.image)+'" alt="" style="width:100%;max-height:130px;object-fit:cover;border-radius:10px">':'')+'<button class="fav" data-fav="'+r.id+'">'+(r.fav?'♥':'♡')+'</button><h3>'+esc(r.title)+'</h3><div class="muted">'+(r.servings||2)+' Portionen</div><div class="actions"><button class="btn" data-open="'+r.id+'">Ansehen</button><button class="btn" data-edit="'+r.id+'">Bearbeiten</button><button class="btn danger" data-del="'+r.id+'">Löschen</button></div></article>'}).join(''):'<p class="muted">Noch keine Rezepte. Füge dein erstes Rezept hinzu!</p>';
 el('weekChoices').innerHTML=db.recipes.map(function(r){return '<div class="list"><input type="checkbox" data-week="'+r.id+'" '+(db.week.includes(r.id)?'checked':'')+'><span>'+esc(r.title)+' · '+(r.servings||2)+' Portionen</span></div>'}).join('')||'<p class="muted">Füge zuerst Rezepte hinzu.</p>';
-let sums={};db.week.map(function(id){return db.recipes.find(function(r){return r.id===id})}).filter(Boolean).forEach(function(r){(r.ingredients||'').split('\n').forEach(function(line){let s=scaleIngredient(line.trim(),r);if(!s)return;let m=s.match(/^([\d.,]+)\s*(g|kg|ml|l|stk\.?|el|tl)?\s+(.+)$/i);if(m){let unit=(m[2]||'').toLowerCase();let n=parseFloat(m[1].replace(',','.'));let k=m[3].toLowerCase()+'|'+unit;if(!sums[k])sums[k]={n:0,u:unit,name:m[3]};sums[k].n+=n}else{sums[s.toLowerCase()]={raw:s}}})});
+let sums={};db.week.map(function(id){return db.recipes.find(function(r){return r.id===id})}).filter(Boolean).forEach(function(r){(r.ingredients||'').split('\n').forEach(function(line){let s=toDisplayUnit(scaleIngredient(line.trim(),r));if(!s)return;let m=s.match(/^([\d.,]+)\s*(g|kg|ml|l|stk\.?|el|tl)?\s+(.+)$/i);if(m){let unit=(m[2]||'').toLowerCase();let n=parseFloat(m[1].replace(',','.'));let k=m[3].toLowerCase()+'|'+unit;if(!sums[k])sums[k]={n:0,u:unit,name:m[3]};sums[k].n+=n}else{sums[s.toLowerCase()]={raw:s}}})});
 let keys=Object.keys(sums);el('shopping').innerHTML=keys.length?keys.map(function(k){let v=sums[k],txt=v.raw||((+v.n.toFixed(2))+' '+v.u+' '+v.name);return '<div class="list"><input type="checkbox" data-check="'+esc(k)+'" '+(db.checked.includes(k)?'checked':'')+'><span>'+esc(txt)+'</span></div>'}).join(''):'<p class="muted">Wähle Rezepte für deine Woche aus.</p>';
 }
 function renderAdjustedIngredients(){
@@ -488,14 +507,14 @@ function renderAdjustedIngredients(){
  if(heading)heading.textContent='Zutaten für '+desired+' '+(desired===1?'Portion':'Portionen');
  const ratioRecipe={sourceServings:source,servings:desired};
  const lines=String(original||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
- el('ingredients').value=source>0?lines.map(x=>x.trim()?scaleIngredient(x,ratioRecipe):x).join('\n'):original;
+ el('ingredients').value=source>0?lines.map(x=>x.trim()?toDisplayUnit(scaleIngredient(x,ratioRecipe)):x).join('\n'):original;
 }
 function syncBaseIngredientsFromEdited(){
  const source=Number(el('sourceServings').value)||0;
  const desired=Math.max(1,Number(el('servings').value)||1);
  const inverse={sourceServings:desired,servings:source||desired};
  const lines=el('ingredients').value.split(/\r?\n/);
- el('baseIngredients').value=source>0?lines.map(x=>x.trim()?scaleIngredient(x,inverse):x).join('\n'):el('ingredients').value;
+ el('baseIngredients').value=source>0?lines.map(x=>x.trim()?scaleIngredient(fromDisplayUnit(x),inverse):x).join('\n'):el('ingredients').value;
 }
 ['sourceServings','servings'].forEach(function(id){el(id).addEventListener('input',renderAdjustedIngredients)});
 el('ingredients').addEventListener('input',syncBaseIngredientsFromEdited);
