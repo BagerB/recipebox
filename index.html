@@ -388,6 +388,22 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
  .card .actions>.btn,.card .actions>button{font-size:10.5px;padding:7px 2px;min-height:42px}
 }
 
+
+/* Consistent button grid, spacing and settings layout */
+.ai-panel .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin:12px 0 0}
+.ai-panel .actions>*{width:100%;min-width:0;min-height:48px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3}
+.ai-panel .analyze{display:flex;width:100%;min-height:50px;margin-top:12px;align-items:center;justify-content:center}
+.ai-panel .note{margin-top:14px}
+.settings-panel{margin:0 0 14px}
+.settings-panel h2{margin:0 0 8px}
+.settings-panel p{margin:0 0 12px}
+.settings-panel select{margin:4px 0 0}
+.settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.settings-actions>*{width:100%;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center}
+.bottom{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.bottom button{min-width:0;min-height:50px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
+.bottom button span{font-size:clamp(10px,2.7vw,12px);white-space:nowrap}
+@media(max-width:370px){.ai-panel .actions,.settings-actions{grid-template-columns:1fr}.ai-panel .actions>*{min-height:44px}}
 </style>
 </head>
 <body>
@@ -420,9 +436,16 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
   <div id="recipeDetailContent"></div>
 </section>
 <section id="week" class="page"><h1>Wochenplanung</h1><div class="panel"><p class="muted">Wähle die Gerichte für euer Meal Prep.</p><div id="weekChoices"></div></div><div class="panel"><h2>Einkaufsliste</h2><div id="shopping"></div><button class="btn" id="copy">Liste kopieren</button></div></section>
-<section id="settings" class="page"><h1>Einstellungen & Backup</h1><div class="panel"><h2>Darstellung</h2><p class="muted">Mit dem Schalter oben rechts zwischen Hell und Dunkel wechseln.</p></div><div class="panel"><h2>Deine Daten</h2><p class="note">Rezepte werden lokal in diesem Browser gespeichert. Exportiere ein Backup, um sie auf ein anderes Gerät zu übertragen.</p><button class="btn primary" id="export">Backup exportieren</button><label class="btn">Backup importieren<input id="import" type="file" accept="application/json" style="display:none"></label></div><p class="note">Lokaler Prototyp · keine Anmeldung · keine Cloud-Datenbank. Automatisches Auslesen von Social-Media-Rezepten ist noch nicht enthalten.</p></section>
+<section id="settings" class="page">
+<h1>Einstellungen</h1>
+<div class="panel settings-panel"><h2>Darstellung</h2><p class="muted">Wähle, wie RecipeBox angezeigt wird.</p><button class="btn" id="settingsTheme" type="button">Darstellung wechseln: Hell / Dunkel</button></div>
+<div class="panel settings-panel"><h2>Standard-Portionen</h2><p class="muted">Diese Portionszahl wird für neu angelegte Rezepte vorausgewählt. Du kannst sie jederzeit pro Rezept ändern.</p><label for="defaultServings">Personen pro Rezept</label><select id="defaultServings"><option value="1">1 Person</option><option value="2">2 Personen</option><option value="3">3 Personen</option><option value="4">4 Personen</option><option value="5">5 Personen</option><option value="6">6 Personen</option><option value="8">8 Personen</option></select></div>
+<div class="panel settings-panel"><h2>Deine Daten</h2><p class="note">Rezepte werden lokal in diesem Browser gespeichert. Exportiere ein Backup, um sie auf ein anderes Gerät zu übertragen.</p><div class="settings-actions"><button class="btn primary" id="export">Backup exportieren</button><label class="btn" for="import">Backup importieren<input id="import" type="file" accept="application/json" style="display:none"></label></div></div>
+<div class="panel settings-panel"><h2>Datenschutz & KI</h2><p class="muted">Deine gespeicherten Rezepte bleiben lokal auf diesem Gerät. Wenn du eine KI-Analyse startest, werden die dafür eingegebenen Links oder bereitgestellten Videodaten an den Analyse-Dienst und Google Gemini übertragen.</p></div>
+<div class="panel settings-panel"><h2>Über RecipeBox</h2><p class="muted">Deine lokale Rezeptsammlung und Meal-Prep-Planung.</p><p class="note">Ohne Benutzerkonto und ohne Cloud-Datenbank.</p></div>
+</section>
 </main>
-<nav class="bottom"><button class="nav-active" data-page="importer">✦ <span>KI-Import</span></button><button data-page="recipes">▤ <span>Rezepte</span></button><button data-page="week">▦ <span>Wochenplan</span></button><button data-page="settings">⚙ <span>Mehr</span></button></nav>
+<nav class="bottom"><button class="nav-active" data-page="importer">✦ <span>KI-Import</span></button><button data-page="recipes">▤ <span>Rezepte</span></button><button data-page="week">▦ <span>Wochenplan</span></button><button data-page="settings">⚙ <span>Einstellungen</span></button></nav>
 <script>
 (function(){
 window.addEventListener('error',function(event){
@@ -476,7 +499,7 @@ function syncBaseIngredientsFromEdited(){
 }
 ['sourceServings','servings'].forEach(function(id){el(id).addEventListener('input',renderAdjustedIngredients)});
 el('ingredients').addEventListener('input',syncBaseIngredientsFromEdited);
-function resetForm(){el('form').reset();el('rid').value='';el('sourceServings').value=2;el('servings').value=2;el('baseIngredients').value='';el('ingredients').value='';el('formTitle').textContent='Rezept hinzufügen';renderAdjustedIngredients();pendingImageData=null;el('imagePicker').classList.add('hidden');el('imagePreview').style.display='none';if(!el('analyze').disabled){sharedVideoFile=null;sharedCaptionText='';el('videoFile').value=''}}
+function resetForm(){el('form').reset();el('rid').value='';const defaultServings=Math.max(1,Number(localStorage.getItem('rb-default-servings'))||2);el('sourceServings').value=defaultServings;el('servings').value=defaultServings;el('baseIngredients').value='';el('ingredients').value='';el('formTitle').textContent='Rezept hinzufügen';renderAdjustedIngredients();pendingImageData=null;el('imagePicker').classList.add('hidden');el('imagePreview').style.display='none';if(!el('analyze').disabled){sharedVideoFile=null;sharedCaptionText='';el('videoFile').value=''}}
 function edit(r){el('formPanel').classList.remove('hidden');el('rid').value=r.id;el('name').value=r.title;el('category').value=r.category||'';el('sourceServings').value=r.sourceServings===0?'':(r.sourceServings||r.servings||2);el('servings').value=r.servings||2;el('url').value=r.url||'';el('baseIngredients').value=r.ingredients||'';el('steps').value=r.steps||'';pendingImageData=null;if(r.image){el('imagePicker').classList.remove('hidden');el('imagePreview').src=r.image;el('imagePreview').style.display='block';el('imageStatus').textContent='Gespeichertes Rezeptbild. Du kannst es durch einen neuen Videoframe ersetzen.'}el('formTitle').textContent='Rezept bearbeiten';renderAdjustedIngredients();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 el('form').addEventListener('submit',function(e){e.preventDefault();let id=el('rid').value||String(Date.now());let old=db.recipes.find(function(r){return r.id===id});let r={id:id,title:el('name').value.trim(),category:el('category').value.trim(),sourceServings:Number(el('sourceServings').value)||0,servings:+el('servings').value||2,url:el('url').value,ingredients:el('baseIngredients').value,steps:el('steps').value,image:pendingImageData||(old&&old.image)||'',fav:old?old.fav:false};if(old)Object.assign(old,r);else db.recipes.unshift(r);resetForm();el('formPanel').classList.add('hidden');save()});
 function openRecipeDetail(r){
@@ -584,7 +607,7 @@ el('analysisStatus').textContent='Rezeptentwurf erstellt. '+(r.notes?'Hinweis de
 }catch(err){el('analysisStatus').textContent=err.message||'Unbekannter Fehler bei der Analyse.'}
 finally{btn.disabled=false;btn.textContent='✦ Rezept mit KI erstellen'}
 };
-el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('cancel').onclick=function(){resetForm();el('formPanel').classList.add('hidden')};el('newRecipe').onclick=function(){resetForm();el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});el('name').focus()};
+el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('settingsTheme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('defaultServings').value=String(Math.max(1,Number(localStorage.getItem('rb-default-servings'))||2));el('defaultServings').onchange=function(){localStorage.setItem('rb-default-servings',String(Math.max(1,Number(this.value)||2)))};el('cancel').onclick=function(){resetForm();el('formPanel').classList.add('hidden')};el('newRecipe').onclick=function(){resetForm();el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});el('name').focus()};
 el('export').onclick=function(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='recipebox-backup.json';a.click();URL.revokeObjectURL(u)};
 el('import').onchange=async function(e){try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.recipes))throw Error();if(confirm('Aktuelle Sammlung durch Backup ersetzen?')){db={recipes:x.recipes,week:x.week||[],checked:x.checked||[]};save()}}catch(err){alert('Ungültiges RecipeBox-Backup')}e.target.value=''};
 el('copy').onclick=function(){let t=Array.from(el('shopping').querySelectorAll('.list span')).map(function(x){return x.textContent}).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){alert('Einkaufsliste kopiert')});else alert(t)};
