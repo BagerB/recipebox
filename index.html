@@ -529,9 +529,9 @@ function scaleIngredient(line, recipe){
  const original=Math.max(1,Number(recipe.sourceServings)||Number(recipe.servings)||2);
  const desired=Math.max(1,Number(recipe.servings||original));
  const ratio=desired/original;
- const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl|oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)(\s+)(.+)$/i);
+ const m=line.match(/^([\d.,]+)(\s*)(g|kg|ml|l|stk\.?|el|tl|oz|lb|fl\s?oz|cups?|tbsp|tsp|pieces?)?(\s+)(.+)$/i);
  if(!m||Math.abs(ratio-1)<0.0001)return line;
- return numberText(Number(m[1].replace(',','.'))*ratio)+m[2]+m[3]+m[4]+m[5];
+ return numberText(Number(m[1].replace(',','.'))*ratio)+m[2]+(m[3]||'')+m[4]+m[5];
 }
 function toDisplayUnit(line){
  const system=localStorage.getItem('rb-units')||'metric';
