@@ -136,25 +136,14 @@ test('share target is declared and service worker handles incoming shares', asyn
   expect(sw).toContain("endsWith('/share-target/')");
 });
 
-test('Instagram caption entered manually is sent to the AI worker', async ({ page }) => {
-  let receivedText = '';
-  await page.route('https://recipebox-ai.bager-bin.workers.dev/**', async route => {
-    receivedText = route.request().postDataJSON().text;
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        recipe: { title: 'Tomaten-Nudeln', category: 'Pasta', servings: 2, ingredients: '200 g Nudeln\\n2 Tomaten', steps: 'Nudeln kochen.\\nTomaten anbraten.', notes: '', imageTimestampSeconds: 0 }
-      })
-    });
-  });
-  await page.locator('#socialUrl').fill('https://www.instagram.com/reel/example/');
-  await page.locator('#captionText').fill('Zutaten: 200 g Nudeln, 2 Tomaten. Nudeln kochen und Tomaten anbraten.');
-  await page.locator('#analyze').click();
-  await expect(page.locator('#name')).toHaveValue('Tomaten-Nudeln');
-  expect(receivedText).toContain('200 g Nudeln');
+test('Instagram share receiver remains available without exposing caption controls', async ({ page }) => {
+  await expect(page.locator('#captionText')).toBeHidden();
+  await expect(page.getByText('Direkt aus Instagram teilen', { exact: true })).toHaveCount(0);
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.share_target.action).toBe('./share-target/');
+  expect(manifest.share_target.method).toBe('POST');
+  expect(manifest.share_target.params.files[0].accept).toContain('video/*');
 });
-
 test('recipe detail opens inside the app with styling and a working back button', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
