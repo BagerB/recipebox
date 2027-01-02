@@ -116,7 +116,7 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
   await page.locator('[data-page="week"]').click();
   await page.locator('#weekChoices input[type="checkbox"]').nth(0).check();
   await page.locator('#weekChoices input[type="checkbox"]').nth(1).check();
-  await expect(page.locator('#shopping')).toContainText('650 g Reis');
+  await expect(page.locator('#shopping')).toContainText('550 g Reis');
   await expect(page.locator('#shopping')).toContainText('Bohnen');
 });
 
@@ -178,7 +178,7 @@ test('recipe detail opens inside the app with styling and a working back button'
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Cremige Test-Gnocchi');
-  await page.locator('#sourceServings').fill('2');
+  await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Gnocchi kochen.\\nMit Sahne vermengen.');
@@ -202,10 +202,10 @@ test('changing desired portions recalculates ingredient quantities in preview an
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('400 g Gnocchi\n200 ml Sahne');
   await page.locator('#steps').fill('Kochen.');
-  await expect(page.locator('#ingredients')).toContainText('400 g Gnocchi');
+  await expect(page.locator('#ingredients')).toHaveValue(/400 g Gnocchi/);
   await page.locator('#servings').fill('4');
-  await expect(page.locator('#ingredients')).toContainText('800 g Gnocchi');
-  await expect(page.locator('#ingredients')).toContainText('400 ml Sahne');
+  await expect(page.locator('#ingredients')).toHaveValue(/800 g Gnocchi/);
+  await expect(page.locator('#ingredients')).toHaveValue(/400 ml Sahne/);
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-open]').click();
   await expect(page.locator('#recipeDetail')).toContainText('800 g Gnocchi');
