@@ -322,6 +322,16 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 @keyframes rbWordReveal{to{opacity:1}}
 @keyframes rbLineReveal{to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){#recipeboxIntro img,#recipeboxIntro .intro-wordmark,#recipeboxIntro .intro-line{animation:none;opacity:1;transform:none}#recipeboxIntro{transition:none}}
+
+/* Rezeptformular: klare Kategorie und kompakte Portionszeile */
+.recipe-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px;align-items:end;margin:10px 0 4px}
+.recipe-meta .category-field{min-width:0}
+.portion-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;margin:0;padding:8px 10px 0;border:1px solid var(--line);border-radius:13px}
+.portion-fields legend{padding:0 6px;font-size:13px;font-weight:700;color:var(--muted)}
+.portion-fields>div{min-width:0}
+.portion-fields label{display:block;font-size:12px}
+.portion-fields input{margin:4px 0 10px}
+@media(max-width:520px){.recipe-meta{grid-template-columns:minmax(0,1fr);gap:6px}.portion-fields{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -341,9 +351,9 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 <div id="cards" class="grid"></div><div class="panel hidden" id="formPanel" style="margin-top:14px">
 <h2 id="formTitle">Rezept hinzufügen</h2><form id="form">
 <input type="hidden" id="rid"><label>Rezeptname</label><input id="name" required placeholder="z. B. Cremige Gnocchi">
-<div class="row"><div><label>Kategorie</label><input id="category" placeholder="Pasta"></div><div><label>Originale Portionen im Rezept</label><input id="sourceServings" type="number" min="1" value="2"></div><div><label>Gewünschte Portionen</label><input id="servings" type="number" min="1" value="2"></div></div>
+<div class="recipe-meta"><div class="category-field"><label for="category">Kategorie</label><select id="category"><option value="">Kategorie auswählen</option><option>Hauptgericht</option><option>Beilage</option><option>Vorspeise</option><option>Suppe</option><option>Salat</option><option>Frühstück</option><option>Snack</option><option>Dessert</option><option>Backen</option><option>Getränk</option><option>Sonstiges</option></select></div><fieldset class="portion-fields"><legend>Portionen</legend><div><label for="sourceServings">Original</label><input id="sourceServings" type="number" min="1" value="2"></div><div><label for="servings">Gewünscht</label><input id="servings" type="number" min="1" value="2"></div></fieldset></div>
 <div id="portionPreview" class="note" aria-live="polite" style="margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px">Ändere die gewünschte Portionszahl, um die umgerechneten Zutaten zu sehen.</div>
-<label>Rezept- oder Videolink</label><input id="url" type="url" placeholder="https://…">
+<input id="url" type="hidden" aria-hidden="true">
 <label>Zutaten – eine pro Zeile</label><textarea id="ingredients" rows="5" placeholder="400 g Gnocchi&#10;200 g Tomaten&#10;150 ml Sahne"></textarea>
 <label>Zubereitung</label><textarea id="steps" rows="4" placeholder="Schritt für Schritt …"></textarea>
 <div id="imagePicker" class="hidden" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px"><strong>Rezeptbild aus dem Video</strong><p class="muted" id="imageStatus">Vorschaubild wird vorbereitet.</p><img id="imagePreview" alt="Vorschau des Rezeptbilds" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px"><label for="frameOffset">Bildmoment im Video</label><input id="frameOffset" type="range" min="0" max="100" value="80"><button class="btn" type="button" id="captureFrame">Anderen Bildmoment übernehmen</button></div>
