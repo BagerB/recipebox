@@ -539,7 +539,7 @@ function toDisplayUnit(line){
  if(!m)return line;
  let n=Number(m[1].replace(',','.')),u=m[3].toLowerCase().replace(/\s/g,'');
  if(system==='us'){
-  if(u==='g'){n/=28.349523125;u='oz'}else if(u==='kg'){n*=2.20462262;u='lb'}else if(u==='ml'){n/=236.5882365;u='cup'}else if(u==='l'){n*=4.22675284;u='cups'}else if(u==='stk'||u==='stk.'){u='pieces'}else if(u==='el'){u='tbsp'}else if(u==='tl'){u='tsp'}
+  if(u==='g'){n/=28.349523125;u='oz'}else if(u==='kg'){n*=2.20462262;u='lb'}else if(u==='ml'){n/=236.5882365;u='cups'}else if(u==='l'){n*=4.22675284;u='cups'}else if(u==='stk'||u==='stk.'){u='pieces'}else if(u==='el'){u='tbsp'}else if(u==='tl'){u='tsp'}
  }else{
   if(u==='oz'){n*=28.349523125;u='g'}else if(u==='lb'){n*=0.45359237;u='kg'}else if(u==='floz'){n*=29.5735296;u='ml'}else if(u==='cup'||u==='cups'){n*=236.5882365;u='ml'}else if(u==='tbsp'){u='EL'}else if(u==='tsp'){u='TL'}else if(u==='piece'||u==='pieces'){u='Stk.'}
  }
