@@ -71,15 +71,17 @@ test('recipe form uses a category dropdown and keeps the source link hidden', as
   await expect(page.locator('#category')).toHaveJSProperty('tagName', 'SELECT');
   await expect(page.locator('#category option')).toContainText(['Hauptgericht', 'Beilage', 'Dessert']);
   await expect(page.locator('#url')).toBeHidden();
-  await expect(page.locator('.portion-fields')).toContainText('Original');
-  await expect(page.locator('.portion-fields')).toContainText('Gewünscht');
+  await expect(page.locator('.portion-fields')).toContainText('Original / Gewünscht');
+  await expect(page.locator('#sourceServings')).toBeHidden();
+  await expect(page.locator('#sourceServingsDisplay')).toHaveText('2');
+  await expect(page.locator('#servings')).toHaveValue('2');
 });
 
 test('weekly plan and shopping list render selected recipes', async ({ page }) => {
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Meal Prep Test');
-  await page.locator('#sourceServings').fill('2');
+  await page.locator('#sourceServings').evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('4');
   await page.locator('#ingredients').fill('250 g Reis\n1 Dose Bohnen');
   await page.locator('#steps').fill('Kochen.');
@@ -87,7 +89,7 @@ test('weekly plan and shopping list render selected recipes', async ({ page }) =
 
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Zweites Meal Prep');
-  await page.locator('#sourceServings').fill('4');
+  await page.locator('#sourceServings').evaluate(el => { el.value = '4'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('300 g Reis');
   await page.locator('#steps').fill('Aufwärmen.');
@@ -104,7 +106,7 @@ test('unknown original servings do not trigger invented ingredient scaling', asy
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
   await page.locator('#name').fill('Rezept ohne Portionsangabe');
-  await page.locator('#sourceServings').fill('');
+  await page.locator('#sourceServings').evaluate(el => { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#servings').fill('2');
   await page.locator('#ingredients').fill('250 g Reis');
   await page.locator('#steps').fill('Kochen.');
