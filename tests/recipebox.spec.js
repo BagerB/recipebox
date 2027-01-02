@@ -59,7 +59,7 @@ test('AI import buttons have equal columns and consistent spacing', async ({ pag
 
 test('settings tab offers default portions and keeps them for new recipes', async ({ page }) => {
   await page.locator('[data-page="settings"]').click();
-  await expect(page.locator('h1')).toHaveText('Einstellungen');
+  await expect(page.locator('#settings h1')).toHaveText('Einstellungen');
   await page.locator('#defaultServings').selectOption('4');
   await page.locator('[data-page="recipes"]').click();
   await page.locator('#newRecipe').click();
@@ -85,20 +85,22 @@ test('US and metric units convert recipe amounts and keep automatic portion scal
   await page.locator('#servings').fill('4');
   await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g flour\\n2 eggs\\n250 ml milk'; });
   await page.locator('#servings').dispatchEvent('input');
+  await page.locator('#form').evaluate(el => el.requestSubmit());
   await page.locator('[data-page="settings"]').click();
   await page.locator('#unitSystem').selectOption('us');
   await page.locator('[data-page="recipes"]').click();
+  await page.locator('#cards [data-edit]').first().click();
   await expect(page.locator('#ingredients')).toHaveValue(/14[.,]11 oz flour/);
   await expect(page.locator('#ingredients')).toHaveValue(/4 eggs/);
   await expect(page.locator('#ingredients')).toHaveValue(/2[.,]11 cups milk/);
   await page.locator('[data-page="settings"]').click();
   await page.locator('#unitSystem').selectOption('metric');
   await page.locator('[data-page="recipes"]').click();
+  await page.locator('#cards [data-edit]').first().click();
   await expect(page.locator('#ingredients')).toHaveValue(/400 g flour/);
   await expect(page.locator('#ingredients')).toHaveValue(/4 eggs/);
   await expect(page.locator('#ingredients')).toHaveValue(/500 ml milk/);
 });
-
 test('settings remain responsive on narrow phone and desktop widths', async ({ page }) => {
   await page.locator('[data-page="settings"]').click();
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
