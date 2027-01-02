@@ -439,6 +439,8 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 <section id="settings" class="page">
 <h1>Einstellungen</h1>
 <div class="panel settings-panel"><h2>Darstellung</h2><p class="muted">Wähle, wie RecipeBox angezeigt wird.</p><button class="btn" id="settingsTheme" type="button">Darstellung wechseln: Hell / Dunkel</button></div>
+<div class="panel settings-panel"><h2>Sprache</h2><p class="muted">Wähle die Sprache der RecipeBox-Oberfläche.</p><label for="appLanguage">App-Sprache</label><select id="appLanguage"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+<div class="panel settings-panel"><h2>Mengeneinheiten</h2><p class="muted">Wähle, wie Zutatenmengen angezeigt werden. Die gespeicherten Originalmengen bleiben erhalten.</p><label for="unitSystem">Einheitensystem</label><select id="unitSystem"><option value="metric">Metrisch · g, kg, ml, l, EL, TL</option><option value="us">US · oz, lb, cups, tbsp, tsp</option></select></div>
 <div class="panel settings-panel"><h2>Standard-Portionen</h2><p class="muted">Diese Portionszahl wird für neu angelegte Rezepte vorausgewählt. Du kannst sie jederzeit pro Rezept ändern.</p><label for="defaultServings">Personen pro Rezept</label><select id="defaultServings"><option value="1">1 Person</option><option value="2">2 Personen</option><option value="3">3 Personen</option><option value="4">4 Personen</option><option value="5">5 Personen</option><option value="6">6 Personen</option><option value="8">8 Personen</option></select></div>
 <div class="panel settings-panel"><h2>Deine Daten</h2><p class="note">Rezepte werden lokal in diesem Browser gespeichert. Exportiere ein Backup, um sie auf ein anderes Gerät zu übertragen.</p><div class="settings-actions"><button class="btn primary" id="export">Backup exportieren</button><label class="btn" for="import">Backup importieren<input id="import" type="file" accept="application/json" style="display:none"></label></div></div>
 <div class="panel settings-panel"><h2>Datenschutz & KI</h2><p class="muted">Deine gespeicherten Rezepte bleiben lokal auf diesem Gerät. Wenn du eine KI-Analyse startest, werden die dafür eingegebenen Links oder bereitgestellten Videodaten an den Analyse-Dienst und Google Gemini übertragen.</p></div>
@@ -463,6 +465,65 @@ function el(id){return document.getElementById(id)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function setTheme(t){theme=t;localStorage.setItem('rb-theme',t);document.body.classList.toggle('dark',t==='dark')}
 setTheme(theme);
+
+function getLanguage(){return localStorage.getItem('rb-language')||'de'}
+const translations={
+ 'KI-Import':'AI Import','Rezepte':'Recipes','Wochenplan':'Meal Plan','Einstellungen':'Settings',
+ 'Vom Reel zum Wochenplan.':'From reel to meal plan.','RECIPEBOX AI · DEIN REZEPT-ASSISTENT':'RECIPEBOX AI · YOUR RECIPE ASSISTANT',
+ 'Ein Reel. Ein Rezept. Fertig.':'One reel. One recipe. Done.',
+ 'Teile ein Video mit RecipeBox oder füge einen unterstützten Videolink ein. Die KI erstellt daraus einen Rezeptentwurf, den du anschließend prüfen und speichern kannst.':'Share a video with RecipeBox or paste a supported video link. AI creates a recipe draft for you to review and save.',
+ 'Video mit KI in ein Rezept verwandeln':'Turn a video into a recipe with AI','Videolink':'Video link',
+ 'Instagram-, TikTok- oder Videolink':'Instagram, TikTok or video link','Link aus Zwischenablage einfügen':'Paste link from clipboard',
+ 'Videodatei auswählen':'Choose video file','✦ Rezept mit KI erstellen':'✦ Create recipe with AI',
+ 'Video auswählen':'Choose video','KI erkennt Rezept':'AI extracts recipe','Prüfen & speichern':'Review & save',
+ 'Deine Rezeptsammlung':'Your recipe collection','Alle gespeicherten Ideen an einem Ort.':'All your saved ideas in one place.',
+ 'Sammlung öffnen':'Open collection','Alles für eure nächste Meal-Prep-Woche an einem Ort.':'Everything for your next meal-prep week in one place.',
+ '＋ Neues Rezept hinzufügen':'＋ Add new recipe','⌕  Rezepte durchsuchen …':'⌕  Search recipes …',
+ 'Alle':'All','♥ Favoriten':'♥ Favorites','Rezept hinzufügen':'Add recipe','Rezept bearbeiten':'Edit recipe',
+ 'Rezeptname':'Recipe name','Kategorie':'Category','Kategorie auswählen':'Choose category',
+ 'Hauptgericht':'Main course','Beilage':'Side dish','Vorspeise':'Starter','Suppe':'Soup','Salat':'Salad',
+ 'Frühstück':'Breakfast','Snack':'Snack','Dessert':'Dessert','Backen':'Baking','Getränk':'Drink','Sonstiges':'Other',
+ 'Portionen · Original / Gewünscht':'Servings · Original / Desired','Personen':'people',
+ 'DEINE MENGEN':'YOUR INGREDIENTS','Zutaten für':'Ingredients for','Portion':'serving','Portionen':'servings',
+ 'Die Mengen sind bereits auf deine gewünschte Portionszahl umgerechnet. Du kannst jede Zutat direkt bearbeiten.':'Amounts are adjusted to your desired servings. You can edit each ingredient directly.',
+ 'SCHRITT FÜR SCHRITT':'STEP BY STEP','Zubereitung':'Instructions','So gelingt dein Rezept.':'How to make it.',
+ 'Schritt für Schritt …':'Step by step …','Rezeptbild aus dem Video':'Recipe image from video',
+ 'Vorschaubild wird vorbereitet.':'Preparing image preview.','Bildmoment im Video':'Frame in video',
+ 'Anderen Bildmoment übernehmen':'Choose another frame','Rezept speichern':'Save recipe','Abbrechen':'Cancel',
+ '← Zurück zu Rezepten':'← Back to recipes','DEINE REZEPTBOX':'YOUR RECIPE BOX','Zutaten':'Ingredients',
+ 'Mengen automatisch angepasst':'Amounts adjusted automatically','Keine Zutaten hinterlegt.':'No ingredients added.',
+ 'Original-Reel auf Instagram ansehen':'View original reel on Instagram','Originalrezept / Video öffnen ↗':'Open original recipe / video ↗',
+ 'Wochenplanung':'Meal planning','Wähle die Gerichte für euer Meal Prep.':'Choose dishes for your meal prep.',
+ 'Einkaufsliste':'Shopping list','Liste kopieren':'Copy list','Darstellung':'Appearance',
+ 'Wähle, wie RecipeBox angezeigt wird.':'Choose how RecipeBox looks.',
+ 'Darstellung wechseln: Hell / Dunkel':'Switch appearance: Light / Dark','Sprache':'Language',
+ 'Wähle die Sprache der RecipeBox-Oberfläche.':'Choose the language of the RecipeBox interface.',
+ 'App-Sprache':'App language','Mengeneinheiten':'Measurement units',
+ 'Wähle, wie Zutatenmengen angezeigt werden. Die gespeicherten Originalmengen bleiben erhalten.':'Choose how ingredient amounts are displayed. Original saved amounts remain unchanged.',
+ 'Einheitensystem':'Unit system','Metrisch · g, kg, ml, l, EL, TL':'Metric · g, kg, ml, l, tbsp, tsp',
+ 'US · oz, lb, cups, tbsp, tsp':'US · oz, lb, cups, tbsp, tsp','Standard-Portionen':'Default servings',
+ 'Diese Portionszahl wird für neu angelegte Rezepte vorausgewählt. Du kannst sie jederzeit pro Rezept ändern.':'This serving count is preselected for new recipes. You can change it for each recipe.',
+ 'Personen pro Rezept':'People per recipe','Deine Daten':'Your data',
+ 'Rezepte werden lokal in diesem Browser gespeichert. Exportiere ein Backup, um sie auf ein anderes Gerät zu übertragen.':'Recipes are stored locally in this browser. Export a backup to transfer them to another device.',
+ 'Backup exportieren':'Export backup','Backup importieren':'Import backup','Datenschutz & KI':'Privacy & AI',
+ 'Deine gespeicherten Rezepte bleiben lokal auf diesem Gerät. Wenn du eine KI-Analyse startest, werden die dafür eingegebenen Links oder bereitgestellten Videodaten an den Analyse-Dienst und Google Gemini übertragen.':'Your saved recipes stay on this device. When you start an AI analysis, the links or video data you provide are sent to the analysis service and Google Gemini.',
+ 'Über RecipeBox':'About RecipeBox','Deine lokale Rezeptsammlung und Meal-Prep-Planung.':'Your local recipe collection and meal planning.',
+ 'Ohne Benutzerkonto und ohne Cloud-Datenbank.':'No account and no cloud database.',
+ 'Rezept wirklich löschen?':'Delete this recipe?','Noch keine Rezepte. Füge dein erstes Rezept hinzu!':'No recipes yet. Add your first recipe!',
+ 'Füge zuerst Rezepte hinzu.':'Add recipes first.','Wähle Rezepte für deine Woche aus.':'Choose recipes for your week.'
+};
+function applyLanguage(){
+ const en=getLanguage()==='en';
+ const pairs=Object.entries(translations);
+ const lookup=new Map(pairs.flatMap(([de,eng])=>[[de,en?eng:de],[eng,en?eng:de]]));
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;while((node=walker.nextNode())){const raw=node.nodeValue,trim=raw.trim();if(lookup.has(trim))node.nodeValue=raw.replace(trim,lookup.get(trim));}
+ document.querySelectorAll('[placeholder]').forEach(el=>{const v=el.getAttribute('placeholder');if(lookup.has(v))el.setAttribute('placeholder',lookup.get(v))});
+ document.querySelectorAll('[aria-label]').forEach(el=>{const v=el.getAttribute('aria-label');if(lookup.has(v))el.setAttribute('aria-label',lookup.get(v))});
+ const heading=document.getElementById('ingredientsHeading');
+ if(heading){const n=Number(document.getElementById('servings').value)||1;heading.textContent=(en?'Ingredients for ':'Zutaten für ')+n+' '+(n===1?(en?'serving':'Portion'):(en?'servings':'Portionen'))}
+}
+
 function numberText(n){return (Math.round(n*100)/100).toLocaleString(getLanguage()==='en'?'en-US':'de-DE',{maximumFractionDigits:2})}
 function scaleIngredient(line, recipe){
  const original=Math.max(1,Number(recipe.sourceServings)||Number(recipe.servings)||2);
@@ -523,7 +584,7 @@ function edit(r){el('formPanel').classList.remove('hidden');el('rid').value=r.id
 el('form').addEventListener('submit',function(e){e.preventDefault();let id=el('rid').value||String(Date.now());let old=db.recipes.find(function(r){return r.id===id});let r={id:id,title:el('name').value.trim(),category:el('category').value.trim(),sourceServings:Number(el('sourceServings').value)||0,servings:+el('servings').value||2,url:el('url').value,ingredients:el('baseIngredients').value,steps:el('steps').value,image:pendingImageData||(old&&old.image)||'',fav:old?old.fav:false};if(old)Object.assign(old,r);else db.recipes.unshift(r);resetForm();el('formPanel').classList.add('hidden');save()});
 function openRecipeDetail(r){
  const content=el('recipeDetailContent');
- const ingredients=String(r.ingredients||'').replace(/\\\\n/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const ingredients=String(r.ingredients||'').replace(/\\\\n/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>toDisplayUnit(scaleIngredient(x,r)));
  const steps=String(r.steps||'').replace(/\\\\n/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  let media='';
  if(r.image)media+='<img class="detail-image" src="'+esc(r.image)+'" alt="Rezeptbild: '+esc(r.title)+'">';
@@ -539,7 +600,7 @@ function openRecipeDetail(r){
   else media+='<p><a class="btn" href="'+esc(r.url)+'" target="_blank" rel="noopener">Originalrezept / Video öffnen ↗</a></p>';
  }
  content.innerHTML='<div class="detail-heading"><div class="eyebrow">DEINE REZEPTBOX</div><h1>'+esc(r.title)+'</h1><p class="muted">'+esc(r.category||'Rezept')+' · '+(r.servings||2)+' Portionen</p></div>'+media+
- '<div class="detail-columns"><section class="panel detail-panel"><div class="detail-portions"><h2>Zutaten</h2><label for="detailServings">Portionen</label><input id="detailServings" type="number" min="1" max="100" step="1" value="'+(r.servings||2)+'"></div><p class="muted">Mengen automatisch angepasst</p><ul class="ingredient-list">'+(ingredients.length?ingredients.map(x=>'<li>'+esc(scaleIngredient(x,r))+'</li>').join(''):'<li class="muted">Keine Zutaten hinterlegt.</li>')+'</ul></section>'+
+ '<div class="detail-columns"><section class="panel detail-panel"><div class="detail-portions"><h2>Zutaten</h2><label for="detailServings">Portionen</label><input id="detailServings" type="number" min="1" max="100" step="1" value="'+(r.servings||2)+'"></div><p class="muted">Mengen automatisch angepasst</p><ul class="ingredient-list">'+(ingredients.length?ingredients.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li class="muted">Keine Zutaten hinterlegt.</li>')+'</ul></section>'+
  '<section class="panel detail-panel"><h2>Zubereitung</h2><ol class="step-list">'+(steps.length?steps.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li class="muted">Keine Zubereitung hinterlegt.</li>')+'</ol></section></div>';
  if(content.querySelector('.instagram-media')){
   if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
@@ -626,7 +687,7 @@ el('analysisStatus').textContent='Rezeptentwurf erstellt. '+(r.notes?'Hinweis de
 }catch(err){el('analysisStatus').textContent=err.message||'Unbekannter Fehler bei der Analyse.'}
 finally{btn.disabled=false;btn.textContent='✦ Rezept mit KI erstellen'}
 };
-el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('settingsTheme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('defaultServings').value=String(Math.max(1,Number(localStorage.getItem('rb-default-servings'))||2));el('defaultServings').onchange=function(){localStorage.setItem('rb-default-servings',String(Math.max(1,Number(this.value)||2)))};el('cancel').onclick=function(){resetForm();el('formPanel').classList.add('hidden')};el('newRecipe').onclick=function(){resetForm();el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});el('name').focus()};
+el('theme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('settingsTheme').onclick=function(){setTheme(theme==='dark'?'light':'dark')};el('defaultServings').value=String(Math.max(1,Number(localStorage.getItem('rb-default-servings'))||2));el('appLanguage').value=getLanguage();el('unitSystem').value=localStorage.getItem('rb-units')||'metric';el('appLanguage').onchange=function(){localStorage.setItem('rb-language',this.value);applyLanguage();render()};el('unitSystem').onchange=function(){localStorage.setItem('rb-units',this.value);renderAdjustedIngredients();render();const active=document.querySelector('.page.active');if(active&&active.id==='recipeDetail'){const id=el('detailServings');if(id){const recipe=db.recipes.find(x=>x.id===currentDetailId);if(recipe)openRecipeDetail(recipe)}}};el('defaultServings').onchange=function(){localStorage.setItem('rb-default-servings',String(Math.max(1,Number(this.value)||2)))};applyLanguage();el('cancel').onclick=function(){resetForm();el('formPanel').classList.add('hidden')};el('newRecipe').onclick=function(){resetForm();el('formPanel').classList.remove('hidden');el('formPanel').scrollIntoView({behavior:'smooth',block:'start'});el('name').focus()};
 el('export').onclick=function(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='recipebox-backup.json';a.click();URL.revokeObjectURL(u)};
 el('import').onchange=async function(e){try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.recipes))throw Error();if(confirm('Aktuelle Sammlung durch Backup ersetzen?')){db={recipes:x.recipes,week:x.week||[],checked:x.checked||[]};save()}}catch(err){alert('Ungültiges RecipeBox-Backup')}e.target.value=''};
 el('copy').onclick=function(){let t=Array.from(el('shopping').querySelectorAll('.list span')).map(function(x){return x.textContent}).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){alert('Einkaufsliste kopiert')});else alert(t)};
