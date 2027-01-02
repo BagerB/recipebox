@@ -89,7 +89,7 @@ test('edited converted ingredients remain editable and are saved as the new reci
   await page.locator('#servings').fill('4');
   await page.locator('#baseIngredients').evaluate(el => { el.value = '200 g Nudeln\\n100 g Tomaten'; });
   await page.locator('#servings').dispatchEvent('input');
-  await expect(page.locator('#ingredients')).toContainText('400 g Nudeln');
+  await expect(page.locator('#ingredients')).toHaveValue(/400 g Nudeln/);
   await page.locator('#ingredients').fill('450 g Nudeln\\n200 g Tomaten');
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await page.locator('#cards [data-edit]').click();
