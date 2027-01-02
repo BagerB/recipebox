@@ -39,6 +39,34 @@ test('layout stays within common phone, tablet and desktop widths', async ({ pag
   }
 });
 
+
+test('AI import buttons have equal columns and consistent spacing', async ({ page }) => {
+  const layout = await page.locator('.ai-panel .actions').evaluate(el => {
+    const buttons = [...el.children].map(node => {
+      const r = node.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    return { gap: getComputedStyle(el).columnGap, buttons };
+  });
+  expect(layout.buttons).toHaveLength(2);
+  expect(layout.buttons[0].width).toBeCloseTo(layout.buttons[1].width, 0);
+  expect(layout.buttons[0].height).toBeCloseTo(layout.buttons[1].height, 0);
+  expect(parseFloat(layout.gap)).toBeGreaterThanOrEqual(10);
+  const analyze = await page.locator('#analyze').evaluate(el => ({ marginTop: parseFloat(getComputedStyle(el).marginTop), width: el.getBoundingClientRect().width }));
+  expect(analyze.marginTop).toBeGreaterThanOrEqual(10);
+  expect(analyze.width).toBeGreaterThan(layout.buttons[0].width);
+});
+
+test('settings tab offers default portions and keeps them for new recipes', async ({ page }) => {
+  await page.locator('[data-page="settings"]').click();
+  await expect(page.locator('h1')).toHaveText('Einstellungen');
+  await page.locator('#defaultServings').selectOption('4');
+  await page.locator('[data-page="recipes"]').click();
+  await page.locator('#newRecipe').click();
+  await expect(page.locator('#servings')).toHaveValue('4');
+  await expect(page.locator('#sourceServingsDisplay')).toHaveText('4');
+});
+
 test('theme switch changes between light and dark', async ({ page }) => {
   await page.locator('#theme').click();
   await expect(page.locator('body')).toHaveClass(/dark/);
