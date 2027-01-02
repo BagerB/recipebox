@@ -326,12 +326,14 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 /* Rezeptformular: klare Kategorie und kompakte Portionszeile */
 .recipe-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px;align-items:end;margin:10px 0 4px}
 .recipe-meta .category-field{min-width:0}
-.portion-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;margin:0;padding:8px 10px 0;border:1px solid var(--line);border-radius:13px}
+.portion-fields{min-width:0;margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:13px}
 .portion-fields legend{padding:0 6px;font-size:13px;font-weight:700;color:var(--muted)}
-.portion-fields>div{min-width:0}
-.portion-fields label{display:block;font-size:12px}
-.portion-fields input{margin:4px 0 10px}
-@media(max-width:520px){.recipe-meta{grid-template-columns:minmax(0,1fr);gap:6px}.portion-fields{grid-template-columns:1fr 1fr}}
+.portion-control{display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap;font-weight:700;font-size:15px}
+#sourceServingsDisplay{min-width:18px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.portion-control>span[aria-hidden="true"]{color:var(--muted);font-size:18px}
+.portion-control input#servings{width:76px;min-width:76px;margin:0;padding:9px 8px;text-align:center;font-weight:750;font-variant-numeric:tabular-nums}
+.portion-control>span:last-child{font-size:13px;color:var(--muted);font-weight:600}
+@media(max-width:520px){.recipe-meta{grid-template-columns:minmax(0,1fr);gap:6px}.portion-fields{padding-bottom:10px}.portion-control{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -351,7 +353,7 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 <div id="cards" class="grid"></div><div class="panel hidden" id="formPanel" style="margin-top:14px">
 <h2 id="formTitle">Rezept hinzufügen</h2><form id="form">
 <input type="hidden" id="rid"><label>Rezeptname</label><input id="name" required placeholder="z. B. Cremige Gnocchi">
-<div class="recipe-meta"><div class="category-field"><label for="category">Kategorie</label><select id="category"><option value="">Kategorie auswählen</option><option>Hauptgericht</option><option>Beilage</option><option>Vorspeise</option><option>Suppe</option><option>Salat</option><option>Frühstück</option><option>Snack</option><option>Dessert</option><option>Backen</option><option>Getränk</option><option>Sonstiges</option></select></div><fieldset class="portion-fields"><legend>Portionen</legend><div><label for="sourceServings">Original</label><input id="sourceServings" type="number" min="1" value="2"></div><div><label for="servings">Gewünscht</label><input id="servings" type="number" min="1" value="2"></div></fieldset></div>
+<div class="recipe-meta"><div class="category-field"><label for="category">Kategorie</label><select id="category"><option value="">Kategorie auswählen</option><option>Hauptgericht</option><option>Beilage</option><option>Vorspeise</option><option>Suppe</option><option>Salat</option><option>Frühstück</option><option>Snack</option><option>Dessert</option><option>Backen</option><option>Getränk</option><option>Sonstiges</option></select></div><fieldset class="portion-fields"><legend>Portionen · Original / Gewünscht</legend><input id="sourceServings" type="hidden" value="2"><div class="portion-control"><output id="sourceServingsDisplay" aria-label="Originalportionen">2</output><span aria-hidden="true">/</span><input id="servings" type="number" min="1" value="2" aria-label="Gewünschte Portionen"><span>Personen</span></div></fieldset></div>
 <div id="portionPreview" class="note" aria-live="polite" style="margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px">Ändere die gewünschte Portionszahl, um die umgerechneten Zutaten zu sehen.</div>
 <input id="url" type="hidden" aria-hidden="true">
 <label>Zutaten – eine pro Zeile</label><textarea id="ingredients" rows="5" placeholder="400 g Gnocchi&#10;200 g Tomaten&#10;150 ml Sahne"></textarea>
@@ -402,6 +404,9 @@ let sums={};db.week.map(function(id){return db.recipes.find(function(r){return r
 let keys=Object.keys(sums);el('shopping').innerHTML=keys.length?keys.map(function(k){let v=sums[k],txt=v.raw||((+v.n.toFixed(2))+' '+v.u+' '+v.name);return '<div class="list"><input type="checkbox" data-check="'+esc(k)+'" '+(db.checked.includes(k)?'checked':'')+'><span>'+esc(txt)+'</span></div>'}).join(''):'<p class="muted">Wähle Rezepte für deine Woche aus.</p>';
 }
 function updatePortionPreview(){
+ const sourceValue=Number(el('sourceServings').value)||0;
+ const sourceDisplay=el('sourceServingsDisplay');
+ if(sourceDisplay)sourceDisplay.textContent=sourceValue>0?String(sourceValue):'–';
  const box=el('portionPreview');
  if(!box)return;
  const source=Number(el('sourceServings').value)||0;
