@@ -566,7 +566,7 @@ function renderAdjustedIngredients(){
  const sourceDisplay=el('sourceServingsDisplay');
  if(sourceDisplay)sourceDisplay.textContent=source>0?String(source):'–';
  const heading=el('ingredientsHeading');
- if(heading)heading.textContent='Zutaten für '+desired+' '+(desired===1?'Portion':'Portionen');
+ if(heading)heading.textContent=(getLanguage()==='en'?'Ingredients for ':'Zutaten für ')+desired+' '+(desired===1?(getLanguage()==='en'?'serving':'Portion'):(getLanguage()==='en'?'servings':'Portionen'));
  const ratioRecipe={sourceServings:source,servings:desired};
  const lines=String(original||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
  el('ingredients').value=source>0?lines.map(x=>x.trim()?toDisplayUnit(scaleIngredient(x,ratioRecipe)):x).join('\n'):original;
