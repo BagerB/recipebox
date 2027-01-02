@@ -384,8 +384,8 @@ input,textarea,select{border-radius:13px;background:var(--card);border:1px solid
 @media(max-width:390px){
  .quick-row{grid-template-columns:minmax(0,1fr)}
  .quick-row>div{min-height:48px;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center}
- .card .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
- .card .actions>[data-del]{grid-column:1/-1}
+ .card .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .card .actions>.btn,.card .actions>button{font-size:10.5px;padding:7px 2px;min-height:42px}
 }
 
 </style>
