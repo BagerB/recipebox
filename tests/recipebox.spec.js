@@ -2,7 +2,8 @@ const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.clear();
+    if (sessionStorage.getItem('rb-preserve-local') === '1') sessionStorage.removeItem('rb-preserve-local');
+    else localStorage.clear();
     localStorage.setItem('rb-theme', 'light');
   });
   await page.goto('/');
@@ -236,6 +237,7 @@ test('recipes without an extracted original portion count still scale automatica
       week: [],
       checked: []
     }));
+    sessionStorage.setItem('rb-preserve-local', '1');
   });
   await page.reload();
   await page.locator('[data-page="recipes"]').click();
