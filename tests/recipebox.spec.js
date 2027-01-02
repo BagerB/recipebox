@@ -110,6 +110,34 @@ test('settings remain responsive on narrow phone and desktop widths', async ({ p
   }
 });
 
+
+test('buttons keep balanced proportions without stretched full-row controls', async ({ page }) => {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.locator('[data-page="importer"]').click();
+    const importer = await page.evaluate(() => {
+      const pair = [...document.querySelectorAll('.ai-panel .actions > *')].map(el => {
+        const r = el.getBoundingClientRect();
+        return { width:r.width, height:r.height };
+      });
+      const cta = document.querySelector('.ai-panel .analyze').getBoundingClientRect();
+      return { pair, cta:{width:cta.width,height:cta.height}, viewport:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth };
+    });
+    expect(importer.scroll, 'importer horizontal overflow at '+width).toBeLessThanOrEqual(importer.viewport+1);
+    expect(importer.pair[0].width).toBeCloseTo(importer.pair[1].width,0);
+    expect(importer.pair[0].height).toBeCloseTo(importer.pair[1].height,0);
+    expect(importer.pair[0].height).toBeLessThanOrEqual(64);
+    await page.locator('[data-page="recipes"]').click();
+    const addButton = await page.locator('#newRecipe').evaluate(el => ({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));
+    if(width<=520) expect(addButton.width).toBeLessThan(addButton.parent*0.9);
+    await page.locator('[data-page="settings"]').click();
+    const settings = await page.evaluate(() => ({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('.settings-panel button,.settings-actions>*')].map(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}))}));
+    expect(settings.scroll,'settings horizontal overflow at '+width).toBeLessThanOrEqual(settings.viewport+1);
+    expect(settings.buttons.every(b=>b.height<=64 && b.width<=width)).toBeTruthy();
+  }
+});
+
 test('theme switch changes between light and dark', async ({ page }) => {
   await page.locator('#theme').click();
   await expect(page.locator('body')).toHaveClass(/dark/);
